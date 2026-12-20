@@ -1,0 +1,62 @@
+=== WP Update Sentry ===
+Tags: updates, staging, testing, rollback
+Requires at least: 6.0
+Tested up to: 7.2
+Requires PHP: 7.4
+Stable tag: 0.6.0
+License: GPLv2 or later
+License URI: https://www.gnu.org/licenses/gpl-2.0.html
+
+Connects this site to the WP Update Sentry desktop app, which tests updates on a local clone before they go live.
+
+== Description ==
+
+WP Update Sentry is a desktop app that copies a WordPress site to a local clone, applies pending plugin, theme and core updates there, checks the pages for visual and PHP errors, and then deploys the tested updates to the live site with a rollback path. It can also deploy files of themes and plugins that you edited on your computer, and single pages, posts and Elementor templates that you made or changed in the clone.
+
+This plugin is the live-site side of that app. It lets the paired app read the site's status and pending updates, export the database and files for the clone, and apply, back up and roll back updates, changed theme and plugin files, and pages.
+
+All requests from the app are signed with a secret that is shared only between this site and the paired app.
+
+== Installation ==
+
+1. Upload the plugin and activate it.
+2. Go to Settings → UpdateSentry and copy the pairing code.
+3. Add the site in the WP Update Sentry app and paste the code.
+
+From then on, new versions show up on the Plugins page. WordPress asks GitHub for them when it looks for plugin updates; nothing about your site is sent besides what WordPress puts into every request (its version and the site's address).
+
+== Frequently Asked Questions ==
+
+= My security plugin limits the REST API to logged-in users. Will the app still work? =
+
+Yes. When another plugin answers a request to this plugin's own routes with "log in first" (HTTP 401), the plugin lifts that answer, but only for requests that carry a valid signature from the paired app, and for pairing while you have a pairing code open. Every other REST route stays blocked, and a deliberate block (HTTP 403, for example an IP or country block) is always respected. Each security plugin that needed this is recorded once in the activity log on the settings page.
+
+To keep your security plugin's rule for this plugin too, add this to a small plugin or your theme's functions.php:
+
+`add_filter( 'updatesentry_companion_override_rest_auth_errors', '__return_false' );`
+
+The app will then not be able to reach the site while that rule is on.
+
+== Changelog ==
+
+= 0.6.0 =
+* New versions of this plugin show up in wp-admin, like those of other plugins. They come from its releases on GitHub.
+* The plugin is called WP Update Sentry now.
+* Settings page: clearer names for deploys in the activity log.
+
+= 0.5.0 =
+* Private preview links: people without a login can look at the drafts of a deploy, for 14 days at most.
+* The app can open wp-admin without a password, once an administrator turns that on and chooses the user.
+
+= 0.4.0 =
+* Saves Elementor templates, such as headers, footers and popups, with their display conditions, and makes the menus they need.
+
+= 0.3.0 =
+* Saves single pages and posts from the app with their images, with a backup and a rollback.
+
+= 0.2.0 =
+* Installs single files of themes, plugins and must-use plugins from the app, with a backup and a rollback.
+* The watchdog reports the PHP error that made it put something back.
+
+= 0.1.0 =
+* Initial scaffold.
