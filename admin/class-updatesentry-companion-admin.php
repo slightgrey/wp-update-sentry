@@ -247,7 +247,7 @@ class UpdateSentry_Companion_Admin {
 	 * @return void
 	 */
 	public function handle_generate_code(): void {
-		$this->guard_action( self::ACTION_GENERATE );
+		$this->guard_action( self::ACTION_GENERATE, true );
 
 		if ( $this->pairing->is_paired() || ! $this->pairing->https_ok() ) {
 			$this->redirect_with_notice( 'not_allowed' );
@@ -263,7 +263,7 @@ class UpdateSentry_Companion_Admin {
 	 * @return void
 	 */
 	public function handle_rotate_secret(): void {
-		$this->guard_action( self::ACTION_ROTATE );
+		$this->guard_action( self::ACTION_ROTATE, true );
 
 		if ( ! $this->pairing->is_paired() ) {
 			$this->redirect_with_notice( 'not_allowed' );
@@ -303,7 +303,7 @@ class UpdateSentry_Companion_Admin {
 	 * @return void
 	 */
 	public function handle_login_user(): void {
-		$this->guard_action( self::ACTION_LOGIN );
+		$this->guard_action( self::ACTION_LOGIN, true );
 
 		// phpcs:ignore WordPress.Security.NonceVerification.Missing -- Checked by guard_action().
 		$user = isset( $_POST['us_login_user'] ) && is_string( $_POST['us_login_user'] ) ? absint( wp_unslash( $_POST['us_login_user'] ) ) : 0;
@@ -329,12 +329,13 @@ class UpdateSentry_Companion_Admin {
 	/**
 	 * Stops the request unless the user may manage options and the nonce for the action is valid.
 	 *
-	 * @param string $action Form action, also the nonce action.
+	 * @param string $action   Form action, also the nonce action.
+	 * @param bool   $may_pair Whether the action gives an app access, which takes an administrator.
 	 *
 	 * @return void
 	 */
-	private function guard_action( string $action ): void {
-		if ( ! current_user_can( 'manage_options' ) ) {
+	private function guard_action( string $action, bool $may_pair = false ): void {
+		if ( ! current_user_can( 'manage_options' ) || ( $may_pair && ! UpdateSentry_Companion_Pairing::user_may_pair() ) ) {
 			wp_die( esc_html__( 'You are not allowed to change the UpdateSentry pairing.', 'updatesentry-companion' ), '', array( 'response' => 403 ) );
 		}
 

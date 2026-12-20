@@ -27,7 +27,7 @@ class UpdateSentry_Companion_Pairing {
 	public const OPTION_CODE = 'updatesentry_companion_pairing_code';
 
 	/**
-	 * Option holding the shared HMAC secret.
+	 * Option holding the shared HMAC secret, sealed with the site's keys.
 	 */
 	public const OPTION_SECRET = 'updatesentry_companion_secret';
 
@@ -35,6 +35,11 @@ class UpdateSentry_Companion_Pairing {
 	 * Option holding the paired app's details.
 	 */
 	public const OPTION_APP = 'updatesentry_companion_paired_app';
+
+	/**
+	 * What a sealed secret starts with. One without it is plain: from before 0.8.1, or put there by the app in a clone.
+	 */
+	private const SEALED = 'v1:';
 
 	/**
 	 * Lifetime of a pairing code in seconds (15 minutes).
@@ -78,20 +83,98 @@ class UpdateSentry_Companion_Pairing {
 	 * @return bool True when paired.
 	 */
 	public function is_paired(): bool {
-		$secret = get_option( self::OPTION_SECRET, '' );
+		return '' !== $this->get_secret();
+	}
 
-		return is_string( $secret ) && '' !== $secret;
+	/**
+	 * Tells whether the current user may connect an app, or choose as whom it logs in.
+	 *
+	 * The app can install code and read the whole database, so this takes more than `manage_options`, which sites also give
+	 * to people who may only change settings. The capabilities come from the user's roles, because DISALLOW_FILE_MODS takes
+	 * `install_plugins` from everyone.
+	 *
+	 * @return bool True for administrators; in a network, for network administrators.
+	 */
+	public static function user_may_pair(): bool {
+		if ( ! current_user_can( 'manage_options' ) ) {
+			return false;
+		}
+		if ( is_multisite() ) {
+			return is_super_admin();
+		}
+		$caps = wp_get_current_user()->allcaps;
+
+		return ! empty( $caps['install_plugins'] ) && ! empty( $caps['edit_users'] );
 	}
 
 	/**
 	 * Returns the shared secret.
 	 *
-	 * @return string Secret, or an empty string when not paired.
+	 * @return string Secret, or an empty string when not paired. Also when the site's keys in `wp-config.php` were changed:
+	 *                a sealed secret can't be opened then, and the app has to pair again.
 	 */
 	public function get_secret(): string {
 		$secret = get_option( self::OPTION_SECRET, '' );
+		if ( ! is_string( $secret ) ) {
+			return '';
+		}
 
-		return is_string( $secret ) ? $secret : '';
+		return 0 === strpos( $secret, self::SEALED ) ? self::unseal( $secret ) : $secret;
+	}
+
+	/**
+	 * Seals a secret that is still stored plain. In a clone it stays as it is, because the app reads it there; a clone has
+	 * no paired app.
+	 *
+	 * @return void
+	 */
+	public function seal_stored(): void {
+		$secret = get_option( self::OPTION_SECRET, '' );
+		if ( is_string( $secret ) && '' !== $secret && 0 !== strpos( $secret, self::SEALED ) && is_array( get_option( self::OPTION_APP ) ) ) {
+			update_option( self::OPTION_SECRET, self::seal( $secret ), false );
+		}
+	}
+
+	/**
+	 * Encrypts a secret with the site's keys, which are in `wp-config.php`: who only gets hold of the database, through
+	 * another plugin's hole or an old backup, can't sign requests with it.
+	 *
+	 * @param string $secret Secret.
+	 *
+	 * @return string Sealed secret.
+	 *
+	 * @throws \Exception If no secure random source is available.
+	 */
+	private static function seal( string $secret ): string {
+		$nonce = random_bytes( SODIUM_CRYPTO_SECRETBOX_NONCEBYTES );
+
+		return self::SEALED . base64_encode( $nonce . sodium_crypto_secretbox( $secret, $nonce, self::site_key() ) ); // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.obfuscation_base64_encode -- Binary data in an option.
+	}
+
+	/**
+	 * Opens a sealed secret.
+	 *
+	 * @param string $sealed Sealed secret.
+	 *
+	 * @return string Secret, or an empty string when the site's keys are others by now.
+	 */
+	private static function unseal( string $sealed ): string {
+		$data = (string) base64_decode( substr( $sealed, strlen( self::SEALED ) ), true ); // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.obfuscation_base64_decode -- Binary data in an option.
+		if ( strlen( $data ) <= SODIUM_CRYPTO_SECRETBOX_NONCEBYTES + SODIUM_CRYPTO_SECRETBOX_MACBYTES ) {
+			return '';
+		}
+		$secret = sodium_crypto_secretbox_open( substr( $data, SODIUM_CRYPTO_SECRETBOX_NONCEBYTES ), substr( $data, 0, SODIUM_CRYPTO_SECRETBOX_NONCEBYTES ), self::site_key() );
+
+		return false === $secret ? '' : $secret;
+	}
+
+	/**
+	 * Returns the key that seals the secret.
+	 *
+	 * @return string 32 bytes.
+	 */
+	private static function site_key(): string {
+		return hash_hmac( 'sha256', 'updatesentry-companion-secret', wp_salt( 'auth' ), true );
 	}
 
 	/**
@@ -150,7 +233,7 @@ class UpdateSentry_Companion_Pairing {
 	 */
 	public function exchange_code( string $submitted, array $app ) {
 		if ( $this->is_paired() ) {
-			return new WP_Error( 'updatesentry_already_paired', __( 'This site is already paired with an app. Unpair or rotate the secret in Settings → UpdateSentry first.', 'updatesentry-companion' ), array( 'status' => 409 ) );
+			return new WP_Error( 'updatesentry_already_paired', __( 'This site is already connected to an app. Click Disconnect or Reset connection in Settings → UpdateSentry first.', 'updatesentry-companion' ), array( 'status' => 409 ) );
 		}
 
 		$code = $this->get_active_code();
@@ -165,6 +248,11 @@ class UpdateSentry_Companion_Pairing {
 
 		if ( ! delete_option( self::OPTION_CODE ) ) {
 			return self::no_code_error();
+		}
+
+		if ( '' !== (string) get_option( self::OPTION_SECRET, '' ) ) { // Of an app that lost its access with the site's old keys.
+			/** This action is documented in includes/class-updatesentry-companion-pairing.php */
+			do_action( 'updatesentry_companion_unpaired' );
 		}
 
 		return $this->store_pairing( $app );
@@ -390,7 +478,7 @@ class UpdateSentry_Companion_Pairing {
 		$secret = bin2hex( random_bytes( 32 ) );
 		$now    = time();
 
-		update_option( self::OPTION_SECRET, $secret, false );
+		update_option( self::OPTION_SECRET, self::seal( $secret ), false );
 		update_option(
 			self::OPTION_APP,
 			array(

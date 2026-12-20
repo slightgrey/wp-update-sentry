@@ -53,7 +53,8 @@ class UpdateSentry_Companion_Page_Menus {
 				return $post['meta'][ '_menu_item_' . $name ][0] ?? '';
 			};
 
-			$classes = maybe_unserialize( $meta( 'classes' ) );
+			$classes = $meta( 'classes' );
+			$classes = ! is_serialized( $classes ) ? $classes : @unserialize( $classes, array( 'allowed_classes' => false ) ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged, WordPress.PHP.DiscouragedPHPFunctions.serialize_unserialize -- No classes; a damaged value counts as none.
 			$item    = array(
 				'id'          => $id,
 				'parent'      => (int) $meta( 'menu_item_parent' ),

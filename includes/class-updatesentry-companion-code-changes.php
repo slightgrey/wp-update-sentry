@@ -622,7 +622,7 @@ class UpdateSentry_Companion_Code_Changes {
 			$mode = defined( 'FS_CHMOD_FILE' ) ? FS_CHMOD_FILE : ( (int) fileperms( ABSPATH . 'index.php' ) | 0644 );
 		}
 
-		$temp = $live . '.us-new';
+		$temp = $live . '.' . bin2hex( random_bytes( 8 ) ) . '.us-new';
 		if ( @copy( $from, $temp ) ) {
 			@chmod( $temp, $mode & 0777 );
 			if ( @rename( $temp, $live ) ) {

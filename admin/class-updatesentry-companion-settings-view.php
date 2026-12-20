@@ -115,7 +115,9 @@ class UpdateSentry_Companion_Settings_View {
 			echo '</div>';
 		} else {
 			echo '<div class="us-grid">';
-			if ( $this->pairing->https_ok() ) {
+			if ( ! UpdateSentry_Companion_Pairing::user_may_pair() ) {
+				$this->render_no_rights_card();
+			} elseif ( $this->pairing->https_ok() ) {
 				$this->render_pairing_card( $this->pairing->ensure_code() );
 			} else {
 				$this->render_https_card();
@@ -137,25 +139,25 @@ class UpdateSentry_Companion_Settings_View {
 	 */
 	public static function event_label( string $event ): string {
 		$labels = array(
-			'paired'              => __( 'App paired', 'updatesentry-companion' ),
+			'paired'              => __( 'App connected', 'updatesentry-companion' ),
 			'plugin_updated'      => __( 'This plugin updated', 'updatesentry-companion' ),
-			'pairing_failed'      => __( 'Wrong pairing code', 'updatesentry-companion' ),
-			'secret_rotated'      => __( 'Secret rotated', 'updatesentry-companion' ),
-			'unpaired'            => __( 'App unpaired', 'updatesentry-companion' ),
+			'pairing_failed'      => __( 'Pairing code didn\'t match', 'updatesentry-companion' ),
+			'secret_rotated'      => __( 'Connection reset', 'updatesentry-companion' ),
+			'unpaired'            => __( 'App disconnected', 'updatesentry-companion' ),
 			'export_db'           => __( 'Database exported', 'updatesentry-companion' ),
 			'export_files'        => __( 'Files exported', 'updatesentry-companion' ),
 			'export_package'      => __( 'Update packages exported', 'updatesentry-companion' ),
-			'deploy_rolled_back'  => __( 'Deploy taken back', 'updatesentry-companion' ),
+			'deploy_rolled_back'  => __( 'Changes undone', 'updatesentry-companion' ),
 			'update_installed'    => __( 'Updates installed', 'updatesentry-companion' ),
-			'code_installed'      => __( 'Own code changes installed', 'updatesentry-companion' ),
-			'pages_installed'     => __( 'Pages installed', 'updatesentry-companion' ),
-			'login_enabled'       => __( 'Login from the app turned on', 'updatesentry-companion' ),
-			'login_disabled'      => __( 'Login from the app turned off', 'updatesentry-companion' ),
-			'login_used'          => __( 'Logged in from the app', 'updatesentry-companion' ),
-			'login_refused'       => __( 'Login link refused', 'updatesentry-companion' ),
+			'code_installed'      => __( 'Your code changes published', 'updatesentry-companion' ),
+			'pages_installed'     => __( 'Pages sent to this site', 'updatesentry-companion' ),
+			'login_enabled'       => __( 'One-click login turned on', 'updatesentry-companion' ),
+			'login_disabled'      => __( 'One-click login turned off', 'updatesentry-companion' ),
+			'login_used'          => __( 'One-click login used', 'updatesentry-companion' ),
+			'login_refused'       => __( 'Login link didn\'t work', 'updatesentry-companion' ),
 			'previews_made'       => __( 'Preview links made', 'updatesentry-companion' ),
-			'fix_run'             => __( 'Fixes run', 'updatesentry-companion' ),
-			'rest_block_bypassed' => __( 'REST API login requirement lifted for the app', 'updatesentry-companion' ),
+			'fix_run'             => __( 'Small fixes applied', 'updatesentry-companion' ),
+			'rest_block_bypassed' => __( 'Allowed through your security plugin', 'updatesentry-companion' ),
 		);
 
 		return $labels[ $event ] ?? $event;
@@ -192,9 +194,9 @@ class UpdateSentry_Companion_Settings_View {
 				<p class="us-subtitle"><?php esc_html_e( 'Lets the WP Update Sentry desktop app test plugin, theme and core updates on a local copy of this site before they go live.', 'updatesentry-companion' ); ?></p>
 			</div>
 			<?php if ( $paired ) : ?>
-				<span class="us-badge us-badge--success"><?php esc_html_e( 'Paired', 'updatesentry-companion' ); ?></span>
+				<span class="us-badge us-badge--success"><?php esc_html_e( 'Connected', 'updatesentry-companion' ); ?></span>
 			<?php else : ?>
-				<span class="us-badge us-badge--muted"><?php esc_html_e( 'Not paired', 'updatesentry-companion' ); ?></span>
+				<span class="us-badge us-badge--muted"><?php esc_html_e( 'Not connected', 'updatesentry-companion' ); ?></span>
 			<?php endif; ?>
 		</div>
 		<?php
@@ -210,11 +212,11 @@ class UpdateSentry_Companion_Settings_View {
 	private function render_notice( string $notice ): void {
 		$messages = array(
 			'code_generated' => __( 'A new pairing code was created. The previous code no longer works.', 'updatesentry-companion' ),
-			'secret_rotated' => __( 'The secret was revoked. Enter the new pairing code in the app to reconnect.', 'updatesentry-companion' ),
-			'unpaired'       => __( 'The app was unpaired. It can no longer read or change this site.', 'updatesentry-companion' ),
-			'session_closed' => __( 'The clone session was closed. The app can no longer export the database or files until it opens a new one.', 'updatesentry-companion' ),
-			'login_on'       => __( 'The app can now open wp-admin without a password.', 'updatesentry-companion' ),
-			'login_off'      => __( 'The app can no longer log in to wp-admin.', 'updatesentry-companion' ),
+			'secret_rotated' => __( 'The connection was reset. Enter the new pairing code in the app to connect again.', 'updatesentry-companion' ),
+			'unpaired'       => __( 'The app was disconnected. It can no longer reach this site.', 'updatesentry-companion' ),
+			'session_closed' => __( 'Copying was stopped. You can start it again from the app.', 'updatesentry-companion' ),
+			'login_on'       => __( 'One-click login is on.', 'updatesentry-companion' ),
+			'login_off'      => __( 'One-click login is off.', 'updatesentry-companion' ),
 			'previews_ended' => __( 'The preview links no longer open anything.', 'updatesentry-companion' ),
 			'not_allowed'    => __( 'That action is not available right now.', 'updatesentry-companion' ),
 		);
@@ -269,10 +271,10 @@ class UpdateSentry_Companion_Settings_View {
 			'info',
 			sprintf(
 				/* translators: %s: error code returned by the other plugin, e.g. rest_not_logged_in. */
-				__( 'Another plugin limits the REST API to logged-in users (%s). This plugin lifts that limit only for signed requests from the paired app; everything else stays blocked.', 'updatesentry-companion' ),
+				__( 'A security plugin on this site blocks outside requests (%s). Only your connected app is let through; everything else stays blocked.', 'updatesentry-companion' ),
 				$override['code']
 			),
-			__( 'REST API restriction detected', 'updatesentry-companion' )
+			__( 'Your security plugin stays active', 'updatesentry-companion' )
 		);
 	}
 
@@ -307,7 +309,7 @@ class UpdateSentry_Companion_Settings_View {
 						echo esc_html(
 							sprintf(
 								/* translators: 1: time until the code expires, e.g. "14 mins"; 2: number of wrong tries allowed. */
-								__( 'This code works once, for the next %1$s. It\'s only for connecting the app: once paired, the app stays connected until you unpair. After %2$d wrong tries, you\'ll need a new code.', 'updatesentry-companion' ),
+								__( 'This code works once, for the next %1$s. It\'s only for connecting the app: the app then stays connected until you disconnect it. After %2$d wrong tries, you\'ll need a new code.', 'updatesentry-companion' ),
 								human_time_diff( time(), $code['expires_at'] ),
 								UpdateSentry_Companion_Pairing::MAX_ATTEMPTS
 							)
@@ -331,10 +333,10 @@ class UpdateSentry_Companion_Settings_View {
 	private function render_permissions_card(): void {
 		$items = array(
 			__( 'Reads versions, settings and available updates. Never changes anything on its own.', 'updatesentry-companion' ),
-			__( 'Copies the database and files only during a clone session you can see and close here.', 'updatesentry-companion' ),
+			__( 'Copies the site only while you make or refresh a clone. You can see and stop it here.', 'updatesentry-companion' ),
 			__( 'Never receives wp-config.php, .env files, SQL dumps or backups.', 'updatesentry-companion' ),
-			__( 'Every request is signed with a secret only this site and the app know.', 'updatesentry-companion' ),
-			__( 'Every session and export is written to the activity log below.', 'updatesentry-companion' ),
+			__( 'Every request is checked, so only your app can use the connection.', 'updatesentry-companion' ),
+			__( 'Everything the app does is listed under Recent activity below.', 'updatesentry-companion' ),
 		);
 		?>
 		<div class="us-card">
@@ -350,7 +352,7 @@ class UpdateSentry_Companion_Settings_View {
 				</ul>
 			</div>
 			<div class="us-card__footer">
-				<span class="us-help"><?php esc_html_e( 'You can unpair or rotate the secret at any time on this page.', 'updatesentry-companion' ); ?></span>
+				<span class="us-help"><?php esc_html_e( 'You can disconnect the app at any time on this page.', 'updatesentry-companion' ); ?></span>
 			</div>
 		</div>
 		<?php
@@ -380,6 +382,33 @@ class UpdateSentry_Companion_Settings_View {
 	}
 
 	/**
+	 * Prints why this user gets no pairing code.
+	 *
+	 * @return void
+	 */
+	private function render_no_rights_card(): void {
+		?>
+		<div class="us-card">
+			<div class="us-card__header">
+				<h2 class="us-card__title"><?php echo self::icon( 'lock' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Static SVG. ?><?php esc_html_e( 'An administrator has to pair', 'updatesentry-companion' ); ?></h2>
+				<p class="us-card__desc"><?php echo esc_html( self::rights_text() ); ?></p>
+			</div>
+		</div>
+		<?php
+	}
+
+	/**
+	 * Says who may give the app access.
+	 *
+	 * @return string Text.
+	 */
+	private static function rights_text(): string {
+		return is_multisite()
+			? __( 'Only network administrators can connect the app or set up one-click login.', 'updatesentry-companion' )
+			: __( 'Only administrators who may install plugins and edit users can connect the app or set up one-click login.', 'updatesentry-companion' );
+	}
+
+	/**
 	 * Prints why pairing is blocked on a site without HTTPS.
 	 *
 	 * @return void
@@ -389,7 +418,7 @@ class UpdateSentry_Companion_Settings_View {
 		<div class="us-card">
 			<div class="us-card__header">
 				<h2 class="us-card__title"><?php echo self::icon( 'lock' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Static SVG. ?><?php esc_html_e( 'HTTPS needed to pair', 'updatesentry-companion' ); ?></h2>
-				<p class="us-card__desc"><?php esc_html_e( 'The shared secret is sent to the app when it pairs, so pairing only works over an encrypted connection.', 'updatesentry-companion' ); ?></p>
+				<p class="us-card__desc"><?php esc_html_e( 'Connecting the app only works over an encrypted connection, to keep your site safe.', 'updatesentry-companion' ); ?></p>
 			</div>
 			<div class="us-card__content">
 				<?php
@@ -420,31 +449,33 @@ class UpdateSentry_Companion_Settings_View {
 		<div class="us-card">
 			<div class="us-card__header">
 				<h2 class="us-card__title"><?php echo self::icon( 'plug' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Static SVG. ?><?php esc_html_e( 'Connection', 'updatesentry-companion' ); ?></h2>
-				<p class="us-card__desc"><?php esc_html_e( 'The app that can read, clone and update this site.', 'updatesentry-companion' ); ?></p>
+				<p class="us-card__desc"><?php esc_html_e( 'This site is connected to your WP Update Sentry app.', 'updatesentry-companion' ); ?></p>
 			</div>
 			<div class="us-card__content">
 				<dl class="us-rows">
 					<?php
 					$this->render_row( __( 'App', 'updatesentry-companion' ), trim( $app['name'] . ' ' . $app['version'] ) );
-					$this->render_row( __( 'Computer', 'updatesentry-companion' ), $app['machine'] );
-					$this->render_time_row( __( 'Paired', 'updatesentry-companion' ), $app['paired_at'] );
+					$this->render_row( __( 'Device', 'updatesentry-companion' ), $app['machine'] );
+					$this->render_time_row( __( 'Connected', 'updatesentry-companion' ), $app['paired_at'] );
 					$this->render_time_row( __( 'Last request', 'updatesentry-companion' ), $app['last_seen_at'], $app['last_ip'] );
 					?>
 				</dl>
 			</div>
 			<div class="us-card__footer">
 				<?php
-				$this->render_action_form(
-					UpdateSentry_Companion_Admin::ACTION_ROTATE,
-					__( 'Rotate secret', 'updatesentry-companion' ),
-					__( 'Revoke the current secret? The app stops working with this site until you enter the new pairing code in it.', 'updatesentry-companion' ),
-					'outline',
-					'key'
-				);
+				if ( UpdateSentry_Companion_Pairing::user_may_pair() ) {
+					$this->render_action_form(
+						UpdateSentry_Companion_Admin::ACTION_ROTATE,
+						__( 'Reset connection', 'updatesentry-companion' ),
+						__( 'Reset the connection? You get a new pairing code, and the app works with this site again once you enter it there.', 'updatesentry-companion' ),
+						'outline',
+						'key'
+					);
+				}
 				$this->render_action_form(
 					UpdateSentry_Companion_Admin::ACTION_UNPAIR,
-					__( 'Unpair', 'updatesentry-companion' ),
-					__( 'Unpair the app from this site? It can no longer read, clone or update the site until you pair again.', 'updatesentry-companion' ),
+					__( 'Disconnect', 'updatesentry-companion' ),
+					__( 'Disconnect the app from this site? To use it here again, connect it with a new pairing code.', 'updatesentry-companion' ),
 					'danger',
 					'unlink'
 				);
@@ -470,19 +501,20 @@ class UpdateSentry_Companion_Settings_View {
 		);
 		$previews = UpdateSentry_Companion_Previews::active();
 		$drafts   = array_sum( array_map( 'count', array_column( $previews, 'ids' ) ) );
+		$may_set  = UpdateSentry_Companion_Pairing::user_may_pair();
 		?>
 		<div class="us-card">
 			<div class="us-card__header">
-				<h2 class="us-card__title"><?php echo self::icon( 'key' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Static SVG. ?><?php esc_html_e( 'Login from the app', 'updatesentry-companion' ); ?></h2>
-				<p class="us-card__desc"><?php esc_html_e( 'Lets the paired app open wp-admin without a password. It is off until you choose a user.', 'updatesentry-companion' ); ?></p>
+				<h2 class="us-card__title"><?php echo self::icon( 'key' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Static SVG. ?><?php esc_html_e( 'One-click login', 'updatesentry-companion' ); ?></h2>
+				<p class="us-card__desc"><?php esc_html_e( 'Open wp-admin from your WP Update Sentry app without typing your password. Off until you choose a user.', 'updatesentry-companion' ); ?></p>
 			</div>
 			<div class="us-card__content">
 				<form id="updatesentry-login" method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
 					<input type="hidden" name="action" value="<?php echo esc_attr( UpdateSentry_Companion_Admin::ACTION_LOGIN ); ?>">
 					<?php wp_nonce_field( UpdateSentry_Companion_Admin::ACTION_LOGIN ); ?>
 					<div class="us-field">
-						<label class="us-label" for="updatesentry-login-user"><?php esc_html_e( 'The app logs in as', 'updatesentry-companion' ); ?></label>
-						<select id="updatesentry-login-user" name="us_login_user" class="us-input">
+						<label class="us-label" for="updatesentry-login-user"><?php esc_html_e( 'Log in as', 'updatesentry-companion' ); ?></label>
+						<select id="updatesentry-login-user" name="us_login_user" class="us-input" <?php disabled( ! $may_set ); ?>>
 							<option value="0"><?php esc_html_e( 'Nobody (off)', 'updatesentry-companion' ); ?></option>
 							<?php foreach ( $users as $user ) : ?>
 								<option value="<?php echo esc_attr( (string) $user->ID ); ?>" <?php selected( $chosen, $user->ID ); ?>><?php echo esc_html( $user->display_name . ' (' . $user->user_login . ')' ); ?></option>
@@ -492,10 +524,10 @@ class UpdateSentry_Companion_Settings_View {
 				</form>
 				<?php
 				if ( $chosen > 0 && null === UpdateSentry_Companion_Live_Login::user() ) {
-					$this->render_alert( 'warning', __( 'The chosen user is gone or no administrator any more, so the app can\'t log in.', 'updatesentry-companion' ) );
+					$this->render_alert( 'warning', __( 'The chosen user is gone or no administrator any more. Choose another one to use one-click login.', 'updatesentry-companion' ) );
 				}
 				?>
-				<p class="us-help"><?php esc_html_e( 'Whoever uses the computer with the app can then open wp-admin. Each link works once, for one minute, and every login is in the activity log. With two-factor login, some plugins ask for the second step here too, others don\'t.', 'updatesentry-companion' ); ?></p>
+				<p class="us-help"><?php esc_html_e( 'Only your connected app can use this. Each login link works once and expires after one minute. Every login is listed under Recent activity.', 'updatesentry-companion' ); ?></p>
 				<?php if ( $drafts > 0 ) : ?>
 					<dl class="us-rows">
 						<?php
@@ -513,7 +545,11 @@ class UpdateSentry_Companion_Settings_View {
 				<?php endif; ?>
 			</div>
 			<div class="us-card__footer">
-				<button type="submit" form="updatesentry-login" class="us-btn us-btn--outline"><?php esc_html_e( 'Save', 'updatesentry-companion' ); ?></button>
+				<?php if ( $may_set ) : ?>
+					<button type="submit" form="updatesentry-login" class="us-btn us-btn--outline"><?php esc_html_e( 'Save', 'updatesentry-companion' ); ?></button>
+				<?php else : ?>
+					<span class="us-help"><?php echo esc_html( self::rights_text() ); ?></span>
+				<?php endif; ?>
 				<?php
 				if ( $drafts > 0 ) {
 					$this->render_action_form( UpdateSentry_Companion_Admin::ACTION_END_PREVIEWS, __( 'End preview links', 'updatesentry-companion' ), __( 'End all preview links? People who have them can no longer see the drafts.', 'updatesentry-companion' ), 'danger', 'x' );
@@ -536,50 +572,50 @@ class UpdateSentry_Companion_Settings_View {
 		<div class="us-card">
 			<div class="us-card__header">
 				<h2 class="us-card__title"><?php echo self::icon( 'shield' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Static SVG. ?><?php esc_html_e( 'Security', 'updatesentry-companion' ); ?></h2>
-				<p class="us-card__desc"><?php esc_html_e( 'How requests from the app are checked. It can only copy the site while a clone session is open, for 2 hours at most.', 'updatesentry-companion' ); ?></p>
+				<p class="us-card__desc"><?php esc_html_e( 'Your connection is private and protected. The site can only be copied while you\'re making or refreshing a clone.', 'updatesentry-companion' ); ?></p>
 			</div>
 			<div class="us-card__content">
 				<dl class="us-rows">
 					<div class="us-row">
-						<dt><?php esc_html_e( 'Requests', 'updatesentry-companion' ); ?></dt>
+						<dt><?php esc_html_e( 'App requests', 'updatesentry-companion' ); ?></dt>
 						<dd>
-							<span class="us-badge us-badge--success"><?php esc_html_e( 'Signed', 'updatesentry-companion' ); ?></span>
-							<small><?php esc_html_e( 'HMAC-SHA256, single use, 5 min window', 'updatesentry-companion' ); ?></small>
+							<span class="us-badge us-badge--success"><?php esc_html_e( 'Verified', 'updatesentry-companion' ); ?></span>
+							<small><?php esc_html_e( 'every request is checked', 'updatesentry-companion' ); ?></small>
 						</dd>
 					</div>
 					<div class="us-row">
 						<dt><?php esc_html_e( 'Connection', 'updatesentry-companion' ); ?></dt>
 						<dd>
 							<?php if ( wp_is_using_https() ) : ?>
-								<span class="us-badge us-badge--success"><?php esc_html_e( 'HTTPS', 'updatesentry-companion' ); ?></span>
+								<span class="us-badge us-badge--success"><?php esc_html_e( 'Encrypted', 'updatesentry-companion' ); ?></span>
 							<?php else : ?>
-								<span class="us-badge us-badge--warning"><?php esc_html_e( 'HTTP', 'updatesentry-companion' ); ?></span>
+								<span class="us-badge us-badge--warning"><?php esc_html_e( 'Not encrypted', 'updatesentry-companion' ); ?></span>
 								<small><?php esc_html_e( 'allowed by a development filter', 'updatesentry-companion' ); ?></small>
 							<?php endif; ?>
 						</dd>
 					</div>
 					<div class="us-row">
-						<dt><?php esc_html_e( 'REST API', 'updatesentry-companion' ); ?></dt>
+						<dt><?php esc_html_e( 'Site access', 'updatesentry-companion' ); ?></dt>
 						<dd>
 							<?php if ( null === $override ) : ?>
-								<span class="us-badge us-badge--muted"><?php esc_html_e( 'No restriction found', 'updatesentry-companion' ); ?></span>
+								<span class="us-badge us-badge--muted"><?php esc_html_e( 'Working normally', 'updatesentry-companion' ); ?></span>
 							<?php else : ?>
-								<span class="us-badge us-badge--warning"><?php esc_html_e( 'Restricted, lifted for the app', 'updatesentry-companion' ); ?></span>
-								<small class="us-mono"><?php echo esc_html( $override['code'] ); ?></small>
+								<span class="us-badge us-badge--success"><?php esc_html_e( 'Working', 'updatesentry-companion' ); ?></span>
+								<small><?php esc_html_e( 'allowed through your security plugin', 'updatesentry-companion' ); ?></small>
 							<?php endif; ?>
 						</dd>
 					</div>
 					<div class="us-row">
-						<dt><?php esc_html_e( 'Clone session', 'updatesentry-companion' ); ?></dt>
+						<dt><?php esc_html_e( 'Copying', 'updatesentry-companion' ); ?></dt>
 						<dd>
 							<?php if ( null === $session ) : ?>
-								<span class="us-badge us-badge--muted"><?php esc_html_e( 'None open', 'updatesentry-companion' ); ?></span>
+								<span class="us-badge us-badge--muted"><?php esc_html_e( 'Not running', 'updatesentry-companion' ); ?></span>
 							<?php else : ?>
-								<span class="us-badge us-badge--success"><?php esc_html_e( 'Open', 'updatesentry-companion' ); ?></span>
+								<span class="us-badge us-badge--success"><?php esc_html_e( 'Allowed now', 'updatesentry-companion' ); ?></span>
 								<small>
 									<?php
 									/* translators: 1: time until the session expires, e.g. "1 hour"; 2: size of the data, e.g. "20 MB". */
-									echo esc_html( sprintf( __( 'closes in %1$s · %2$s sent', 'updatesentry-companion' ), human_time_diff( time(), $session['expires_at'] ), (string) size_format( $session['bytes'] ) ) );
+									echo esc_html( sprintf( __( 'ends in %1$s · %2$s copied', 'updatesentry-companion' ), human_time_diff( time(), $session['expires_at'] ), (string) size_format( $session['bytes'] ) ) );
 									?>
 								</small>
 							<?php endif; ?>
@@ -592,8 +628,8 @@ class UpdateSentry_Companion_Settings_View {
 					<?php
 					$this->render_action_form(
 						UpdateSentry_Companion_Admin::ACTION_CLOSE_SESSION,
-						__( 'Close session', 'updatesentry-companion' ),
-						__( 'Close the clone session? A clone in progress in the app will stop.', 'updatesentry-companion' ),
+						__( 'Stop copying', 'updatesentry-companion' ),
+						__( 'Stop copying the site? A clone that is being made in the app will stop.', 'updatesentry-companion' ),
 						'danger',
 						'x'
 					);
@@ -679,11 +715,11 @@ class UpdateSentry_Companion_Settings_View {
 		?>
 		<div class="us-card us-card--log">
 			<div class="us-card__header">
-				<h2 class="us-card__title"><?php echo self::icon( 'history' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Static SVG. ?><?php esc_html_e( 'Activity log', 'updatesentry-companion' ); ?></h2>
+				<h2 class="us-card__title"><?php echo self::icon( 'history' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Static SVG. ?><?php esc_html_e( 'Recent activity', 'updatesentry-companion' ); ?></h2>
 				<p class="us-card__desc">
 				<?php
 				/* translators: %d: number of days. */
-				echo esc_html( sprintf( __( 'What the app did on this site, for the last %d days.', 'updatesentry-companion' ), UpdateSentry_Companion_Audit_Log::RETENTION_DAYS ) );
+				echo esc_html( sprintf( __( 'A simple history of updates and changes. Kept for %d days.', 'updatesentry-companion' ), UpdateSentry_Companion_Audit_Log::RETENTION_DAYS ) );
 				?>
 				</p>
 			</div>

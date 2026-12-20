@@ -197,7 +197,7 @@ class UpdateSentry_Companion_Self_Update {
 	 * @phpstan-return InstallResult|WP_Error
 	 */
 	private function install_zip( string $zip, string $version ) {
-		$deploy = new UpdateSentry_Companion_Deploy( 'self-update-' . time() );
+		$deploy = new UpdateSentry_Companion_Deploy( 'self-update-' . time() . '-' . bin2hex( random_bytes( 8 ) ) );
 		$store  = $deploy->store();
 		$sha256 = (string) hash_file( 'sha256', $zip );
 		$lock   = $store->ensure() ? UpdateSentry_Recovery::lock( UpdateSentry_Companion_Deploy::root(), 5.0 ) : null;

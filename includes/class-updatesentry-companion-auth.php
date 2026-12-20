@@ -106,6 +106,33 @@ class UpdateSentry_Companion_Auth {
 	}
 
 	/**
+	 * Filter callback for `rest_post_dispatch`: keeps caches from storing any answer of this plugin.
+	 *
+	 * Some caching plugins and servers keep answers of the REST API by their address only. They would give a signed
+	 * request's answer to the next one who asks, without a signature.
+	 *
+	 * @param mixed           $response Answer.
+	 * @param WP_REST_Server  $server   REST server.
+	 * @param WP_REST_Request $request  Request.
+	 * @phpstan-param WP_REST_Request<array<string, mixed>> $request
+	 *
+	 * @return mixed The answer.
+	 */
+	public function keep_private( $response, WP_REST_Server $server, WP_REST_Request $request ) {
+		if ( 0 !== stripos( $request->get_route(), '/' . UpdateSentry_Companion::REST_NAMESPACE ) ) {
+			return $response;
+		}
+
+		defined( 'DONOTCACHEPAGE' ) || define( 'DONOTCACHEPAGE', true ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedConstantFound -- Caching plugins look at it.
+		do_action( 'litespeed_control_set_nocache', 'signed request' ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- LiteSpeed Cache's own.
+		if ( $response instanceof WP_HTTP_Response ) {
+			$response->header( 'Cache-Control', 'no-store, private' );
+		}
+
+		return $response;
+	}
+
+	/**
 	 * Checks a request's signature, timestamp and nonce.
 	 *
 	 * @param WP_REST_Request $request Request.
@@ -145,6 +172,10 @@ class UpdateSentry_Companion_Auth {
 			return $headers;
 		}
 
+		if ( self::has_unsigned_data( $request ) ) {
+			return self::error( 'updatesentry_bad_signature', __( 'The request holds data that its signature doesn\'t cover.', 'updatesentry-companion' ) );
+		}
+
 		$skew_error = self::check_skew( $headers['timestamp'] );
 
 		if ( null !== $skew_error ) {
@@ -158,6 +189,23 @@ class UpdateSentry_Companion_Auth {
 		}
 
 		return true;
+	}
+
+	/**
+	 * Tells whether a request holds data that the signed string leaves out: lists in the query, and forms with parts, whose
+	 * raw body PHP doesn't give out. The app sends neither.
+	 *
+	 * @param WP_REST_Request $request Request.
+	 * @phpstan-param WP_REST_Request<array<string, mixed>> $request
+	 *
+	 * @return bool True when it does.
+	 */
+	private static function has_unsigned_data( WP_REST_Request $request ): bool {
+		if ( array() !== array_filter( self::raw_query( $request ), 'is_array' ) || array() !== (array) $request->get_file_params() ) {
+			return true;
+		}
+
+		return '' === (string) $request->get_body() && array() !== (array) $request->get_body_params();
 	}
 
 	/**
@@ -244,6 +292,7 @@ class UpdateSentry_Companion_Auth {
 			return self::error( 'updatesentry_replay', __( 'This request was already received (nonce reused).', 'updatesentry-companion' ) );
 		}
 
+		$this->pairing->seal_stored();
 		$this->pairing->touch_last_seen( self::LAST_SEEN_INTERVAL );
 
 		return true;

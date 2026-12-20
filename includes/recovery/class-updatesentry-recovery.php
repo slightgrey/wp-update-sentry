@@ -127,7 +127,7 @@ final class UpdateSentry_Recovery {
 	 */
 	public static function write( string $path, array $data ): bool {
 		$json = json_encode( $data, JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE );
-		$temp = $path . '.' . bin2hex( random_bytes( 4 ) ) . '.tmp';
+		$temp = $path . '.' . bin2hex( random_bytes( 4 ) ) . '.tmp.php'; // PHP, so that the guard works here too.
 		if ( false === $json || strlen( self::GUARD . $json ) !== @file_put_contents( $temp, self::GUARD . $json ) ) {
 			@unlink( $temp );
 			return false;
@@ -447,7 +447,7 @@ final class UpdateSentry_Recovery {
 		}
 
 		// Next to the file first, then in its place in one step. Some hosts only allow writing the file itself.
-		$temp = $live . '.us-new';
+		$temp = $live . '.' . bin2hex( random_bytes( 8 ) ) . '.us-new'; // Nobody can guess the name: it may be a copy of wp-config.php.
 		if ( @copy( $copy, $temp ) ) {
 			$mode = is_file( $live ) ? @fileperms( $live ) : @fileperms( $copy );
 			@chmod( $temp, false === $mode ? 0644 : $mode & 0777 );

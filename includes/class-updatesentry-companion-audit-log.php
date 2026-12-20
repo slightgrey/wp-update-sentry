@@ -27,7 +27,7 @@ class UpdateSentry_Companion_Audit_Log {
 	/**
 	 * Entries older than this are deleted.
 	 */
-	public const RETENTION_DAYS = 180;
+	public const RETENTION_DAYS = 45;
 
 	/**
 	 * Steps in between, which are kept but not shown.

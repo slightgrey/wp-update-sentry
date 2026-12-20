@@ -3,7 +3,7 @@ Tags: updates, staging, testing, rollback
 Requires at least: 6.0
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 0.8.0
+Stable tag: 0.8.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -38,6 +38,13 @@ To keep your security plugin's rule for this plugin too, add this to a small plu
 The app will then not be able to reach the site while that rule is on.
 
 == Changelog ==
+
+= 0.8.1 =
+* Security: the key that the app signs its requests with is stored encrypted, so a stolen copy of the database can't be used to reach the site. If the security keys in wp-config.php are changed, the app has to pair again.
+* Security: only users who may install plugins and edit users can connect the app or set up one-click login; in a network, only network administrators.
+* Security: caching plugins are told not to keep any answer to the app.
+* Security: requests with data that their signature doesn't cover are refused, and backup copies of wp-config.php are never sent to the app.
+* Settings page: simpler words. Recent activity is kept for 45 days instead of 180.
 
 = 0.8.0 =
 * Saves pages made with Thrive Architect, with their popups, headers, footers, symbols and form settings.

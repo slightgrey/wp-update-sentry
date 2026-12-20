@@ -36,7 +36,7 @@ class UpdateSentry_Companion_Path_Rules {
 	/**
 	 * File names never listed or exported: they hold secrets or database dumps.
 	 */
-	private const DENIED_NAMES = array( 'wp-config.php', '.env*', '*.sql', '*.sql.*', '.htpasswd' );
+	private const DENIED_NAMES = array( 'wp-config.*', 'wp-config-backup*', '.wp-config.php*', '.env*', '*.sql', '*.sql.*', '.htpasswd' );
 
 	/**
 	 * Directory names whose contents are never listed or exported.

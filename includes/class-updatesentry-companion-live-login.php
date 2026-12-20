@@ -138,13 +138,13 @@ class UpdateSentry_Companion_Live_Login {
 	 */
 	public function link() {
 		if ( 0 === self::chosen() ) {
-			return new WP_Error( 'updatesentry_login_off', __( 'Logging in from the app is off. Turn it on in this site\'s Settings → UpdateSentry.', 'updatesentry-companion' ), array( 'status' => 409 ) );
+			return new WP_Error( 'updatesentry_login_off', __( 'One-click login is off. Turn it on in this site\'s Settings → UpdateSentry.', 'updatesentry-companion' ), array( 'status' => 409 ) );
 		}
 		if ( null === self::user() ) {
-			return new WP_Error( 'updatesentry_login_user', __( 'The user chosen for logging in from the app is no administrator any more. Choose another one in this site\'s Settings → UpdateSentry.', 'updatesentry-companion' ), array( 'status' => 409 ) );
+			return new WP_Error( 'updatesentry_login_user', __( 'The user chosen for one-click login is no administrator any more. Choose another one in this site\'s Settings → UpdateSentry.', 'updatesentry-companion' ), array( 'status' => 409 ) );
 		}
 		if ( ! $this->pairing->https_ok() ) {
-			return new WP_Error( 'updatesentry_login_https', __( 'Logging in from the app needs HTTPS.', 'updatesentry-companion' ), array( 'status' => 409 ) );
+			return new WP_Error( 'updatesentry_login_https', __( 'One-click login needs HTTPS.', 'updatesentry-companion' ), array( 'status' => 409 ) );
 		}
 
 		$token   = bin2hex( random_bytes( 32 ) );

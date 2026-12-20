@@ -292,6 +292,7 @@ class UpdateSentry_Companion {
 		}
 
 		$this->loader->add_filter( 'rest_pre_dispatch', $auth, 'remember_raw_query', 0, 3 );
+		$this->loader->add_filter( 'rest_post_dispatch', $auth, 'keep_private', PHP_INT_MAX, 3 );
 		$this->loader->add_filter( 'rest_authentication_errors', new UpdateSentry_Companion_REST_Guard( $auth, $this->pairing, $this->audit ), 'allow_companion_requests', PHP_INT_MAX );
 		add_filter( 'rest_pre_serve_request', array( UpdateSentry_Companion_Stream_Response::class, 'serve' ), 10, 2 );
 	}
