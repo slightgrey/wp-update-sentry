@@ -183,7 +183,8 @@ class UpdateSentry_Companion_REST_Files_Controller extends UpdateSentry_Companio
 				'first'     => $files[0]['name'],
 				'activated' => implode( ', ', $result['activated'] ),
 				'ok'        => $result['ok'],
-			)
+			),
+			(string) $request->get_param( 'run_id' )
 		);
 
 		return $this->no_store( $result );

@@ -3,7 +3,7 @@ Tags: updates, staging, testing, rollback
 Requires at least: 6.0
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 0.7.0
+Stable tag: 0.7.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -38,6 +38,10 @@ To keep your security plugin's rule for this plugin too, add this to a small plu
 The app will then not be able to reach the site while that rule is on.
 
 == Changelog ==
+
+= 0.7.1 =
+* Settings page: the activity log says in one line what took many requests, such as a database export.
+* Settings page: the clone session is part of the Security card.
 
 = 0.7.0 =
 * The app can update this plugin to its newest release. A version that can't be installed is taken back.

@@ -14,7 +14,7 @@ if ( ! defined( 'WPINC' ) ) {
 /**
  * Settings page view. Every value is escaped where it is printed; icons are static SVG.
  *
- * @phpstan-import-type AuditEntry from UpdateSentry_Companion_Audit_Log
+ * @phpstan-import-type Activity from UpdateSentry_Companion_Audit_Log
  * @phpstan-import-type PairingCode from UpdateSentry_Companion_Pairing
  * @phpstan-import-type PairedApp from UpdateSentry_Companion_Pairing
  */
@@ -24,19 +24,18 @@ class UpdateSentry_Companion_Settings_View {
 	 * Inline Lucide icon paths (24×24 viewBox).
 	 */
 	private const ICONS = array(
-		'plug'     => '<path d="M12 22v-5"/><path d="M9 8V2"/><path d="M15 8V2"/><path d="M18 8v5a4 4 0 0 1-4 4h-4a4 4 0 0 1-4-4V8Z"/>',
-		'shield'   => '<path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/>',
-		'database' => '<ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5V19A9 3 0 0 0 21 19V5"/><path d="M3 12A9 3 0 0 0 21 12"/>',
-		'history'  => '<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/>',
-		'key'      => '<path d="M2.586 17.414A2 2 0 0 0 2 18.828V21a1 1 0 0 0 1 1h3a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h1a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h.172a2 2 0 0 0 1.414-.586l.814-.814a6.5 6.5 0 1 0-4-4z"/><circle cx="16.5" cy="7.5" r=".5" fill="currentColor"/>',
-		'unlink'   => '<path d="m18.84 12.25 1.72-1.71h-.02a5.004 5.004 0 0 0-.12-7.07 5.006 5.006 0 0 0-6.95 0l-1.72 1.71"/><path d="m5.17 11.75-1.71 1.71a5.004 5.004 0 0 0 .12 7.07 5.006 5.006 0 0 0 6.95 0l1.71-1.71"/><path d="M8 2v3"/><path d="M2 8h3"/><path d="M16 19v3"/><path d="M19 16h3"/>',
-		'copy'     => '<rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/>',
-		'refresh'  => '<path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/>',
-		'lock'     => '<rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>',
-		'alert'    => '<path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/>',
-		'check'    => '<circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/>',
-		'x'        => '<circle cx="12" cy="12" r="10"/><path d="m15 9-6 6"/><path d="m9 9 6 6"/>',
-		'info'     => '<circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/>',
+		'plug'    => '<path d="M12 22v-5"/><path d="M9 8V2"/><path d="M15 8V2"/><path d="M18 8v5a4 4 0 0 1-4 4h-4a4 4 0 0 1-4-4V8Z"/>',
+		'shield'  => '<path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/>',
+		'history' => '<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/>',
+		'key'     => '<path d="M2.586 17.414A2 2 0 0 0 2 18.828V21a1 1 0 0 0 1 1h3a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h1a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h.172a2 2 0 0 0 1.414-.586l.814-.814a6.5 6.5 0 1 0-4-4z"/><circle cx="16.5" cy="7.5" r=".5" fill="currentColor"/>',
+		'unlink'  => '<path d="m18.84 12.25 1.72-1.71h-.02a5.004 5.004 0 0 0-.12-7.07 5.006 5.006 0 0 0-6.95 0l-1.72 1.71"/><path d="m5.17 11.75-1.71 1.71a5.004 5.004 0 0 0 .12 7.07 5.006 5.006 0 0 0 6.95 0l1.71-1.71"/><path d="M8 2v3"/><path d="M2 8h3"/><path d="M16 19v3"/><path d="M19 16h3"/>',
+		'copy'    => '<rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/>',
+		'refresh' => '<path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/>',
+		'lock'    => '<rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>',
+		'alert'   => '<path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/>',
+		'check'   => '<circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/>',
+		'x'       => '<circle cx="12" cy="12" r="10"/><path d="m15 9-6 6"/><path d="m9 9 6 6"/>',
+		'info'    => '<circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/>',
 	);
 
 	/**
@@ -44,12 +43,10 @@ class UpdateSentry_Companion_Settings_View {
 	 */
 	private const EVENT_TONES = array(
 		'paired'              => 'success',
-		'session_opened'      => 'success',
 		'pairing_failed'      => 'warning',
 		'secret_rotated'      => 'warning',
 		'rest_block_bypassed' => 'warning',
 		'unpaired'            => 'error',
-		'export_tables'       => 'info',
 		'export_db'           => 'info',
 		'export_files'        => 'info',
 		'export_package'      => 'info',
@@ -113,7 +110,6 @@ class UpdateSentry_Companion_Settings_View {
 			$this->render_rest_override_alert();
 			echo '<div class="us-grid">';
 			$this->render_connection_card( $app );
-			$this->render_session_card();
 			$this->render_login_card();
 			$this->render_security_card();
 			echo '</div>';
@@ -141,25 +137,16 @@ class UpdateSentry_Companion_Settings_View {
 	 */
 	public static function event_label( string $event ): string {
 		$labels = array(
-			'code_generated'      => __( 'Pairing code created', 'updatesentry-companion' ),
 			'paired'              => __( 'App paired', 'updatesentry-companion' ),
-			'app_changed'         => __( 'App renamed', 'updatesentry-companion' ),
 			'plugin_updated'      => __( 'This plugin updated', 'updatesentry-companion' ),
 			'pairing_failed'      => __( 'Wrong pairing code', 'updatesentry-companion' ),
 			'secret_rotated'      => __( 'Secret rotated', 'updatesentry-companion' ),
 			'unpaired'            => __( 'App unpaired', 'updatesentry-companion' ),
-			'session_opened'      => __( 'Clone session opened', 'updatesentry-companion' ),
-			'session_renewed'     => __( 'Clone session renewed', 'updatesentry-companion' ),
-			'session_closed'      => __( 'Clone session closed', 'updatesentry-companion' ),
-			'session_expired'     => __( 'Clone session expired', 'updatesentry-companion' ),
-			'export_tables'       => __( 'Table list exported', 'updatesentry-companion' ),
-			'export_db'           => __( 'Database rows exported', 'updatesentry-companion' ),
+			'export_db'           => __( 'Database exported', 'updatesentry-companion' ),
 			'export_files'        => __( 'Files exported', 'updatesentry-companion' ),
-			'export_package'      => __( 'Update package exported', 'updatesentry-companion' ),
-			'deploy_started'      => __( 'Deploy started', 'updatesentry-companion' ),
-			'deploy_ended'        => __( 'Deploy finished', 'updatesentry-companion' ),
+			'export_package'      => __( 'Update packages exported', 'updatesentry-companion' ),
 			'deploy_rolled_back'  => __( 'Deploy taken back', 'updatesentry-companion' ),
-			'update_installed'    => __( 'Update installed', 'updatesentry-companion' ),
+			'update_installed'    => __( 'Updates installed', 'updatesentry-companion' ),
 			'code_installed'      => __( 'Own code changes installed', 'updatesentry-companion' ),
 			'pages_installed'     => __( 'Pages installed', 'updatesentry-companion' ),
 			'login_enabled'       => __( 'Login from the app turned on', 'updatesentry-companion' ),
@@ -167,8 +154,7 @@ class UpdateSentry_Companion_Settings_View {
 			'login_used'          => __( 'Logged in from the app', 'updatesentry-companion' ),
 			'login_refused'       => __( 'Login link refused', 'updatesentry-companion' ),
 			'previews_made'       => __( 'Preview links made', 'updatesentry-companion' ),
-			'previews_ended'      => __( 'Preview links ended', 'updatesentry-companion' ),
-			'fix_run'             => __( 'Fix run', 'updatesentry-companion' ),
+			'fix_run'             => __( 'Fixes run', 'updatesentry-companion' ),
 			'rest_block_bypassed' => __( 'REST API login requirement lifted for the app', 'updatesentry-companion' ),
 		);
 
@@ -469,64 +455,6 @@ class UpdateSentry_Companion_Settings_View {
 	}
 
 	/**
-	 * Prints the clone session card.
-	 *
-	 * @return void
-	 */
-	private function render_session_card(): void {
-		$session = $this->sessions->active();
-		?>
-		<div class="us-card">
-			<div class="us-card__header">
-				<h2 class="us-card__title"><?php echo self::icon( 'database' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Static SVG. ?><?php esc_html_e( 'Clone session', 'updatesentry-companion' ); ?></h2>
-				<p class="us-card__desc"><?php esc_html_e( 'The app can only export the database and files while a session is open. Sessions close on their own after 2 hours.', 'updatesentry-companion' ); ?></p>
-			</div>
-			<div class="us-card__content">
-				<dl class="us-rows">
-					<?php if ( null === $session ) : ?>
-						<div class="us-row">
-							<dt><?php esc_html_e( 'Status', 'updatesentry-companion' ); ?></dt>
-							<dd><span class="us-badge us-badge--muted"><?php esc_html_e( 'None open', 'updatesentry-companion' ); ?></span></dd>
-						</div>
-					<?php else : ?>
-						<div class="us-row">
-							<dt><?php esc_html_e( 'Status', 'updatesentry-companion' ); ?></dt>
-							<dd>
-								<span class="us-badge us-badge--success"><?php esc_html_e( 'Open', 'updatesentry-companion' ); ?></span>
-								<small>
-									<?php
-									/* translators: %s: time until the session expires, e.g. "1 hour". */
-									echo esc_html( sprintf( __( 'closes in %s', 'updatesentry-companion' ), human_time_diff( time(), $session['expires_at'] ) ) );
-									?>
-								</small>
-							</dd>
-						</div>
-						<?php
-						$this->render_time_row( __( 'Opened', 'updatesentry-companion' ), $session['opened_at'] );
-						$this->render_row( __( 'Exports', 'updatesentry-companion' ), number_format_i18n( $session['exports'] ) );
-						$this->render_row( __( 'Data sent', 'updatesentry-companion' ), (string) size_format( $session['bytes'] ) );
-						?>
-					<?php endif; ?>
-				</dl>
-			</div>
-			<?php if ( null !== $session ) : ?>
-				<div class="us-card__footer">
-					<?php
-					$this->render_action_form(
-						UpdateSentry_Companion_Admin::ACTION_CLOSE_SESSION,
-						__( 'Close session', 'updatesentry-companion' ),
-						__( 'Close the clone session? A clone in progress in the app will stop.', 'updatesentry-companion' ),
-						'danger',
-						'x'
-					);
-					?>
-				</div>
-			<?php endif; ?>
-		</div>
-		<?php
-	}
-
-	/**
 	 * Prints the card for logging in from the app, and for preview links while there are some.
 	 *
 	 * @return void
@@ -597,17 +525,18 @@ class UpdateSentry_Companion_Settings_View {
 	}
 
 	/**
-	 * Prints the security card: how requests are protected.
+	 * Prints the security card: how requests are protected, and whether the app can copy the site now.
 	 *
 	 * @return void
 	 */
 	private function render_security_card(): void {
 		$override = UpdateSentry_Companion_REST_Guard::last_override();
+		$session  = $this->sessions->active();
 		?>
 		<div class="us-card">
 			<div class="us-card__header">
 				<h2 class="us-card__title"><?php echo self::icon( 'shield' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Static SVG. ?><?php esc_html_e( 'Security', 'updatesentry-companion' ); ?></h2>
-				<p class="us-card__desc"><?php esc_html_e( 'How requests from the app are checked.', 'updatesentry-companion' ); ?></p>
+				<p class="us-card__desc"><?php esc_html_e( 'How requests from the app are checked. It can only copy the site while a clone session is open, for 2 hours at most.', 'updatesentry-companion' ); ?></p>
 			</div>
 			<div class="us-card__content">
 				<dl class="us-rows">
@@ -640,15 +569,37 @@ class UpdateSentry_Companion_Settings_View {
 							<?php endif; ?>
 						</dd>
 					</div>
-					<?php
-					$this->render_row(
-						__( 'Activity log', 'updatesentry-companion' ),
-						/* translators: %d: number of days. */
-						sprintf( _n( 'Kept %d day', 'Kept %d days', UpdateSentry_Companion_Audit_Log::RETENTION_DAYS, 'updatesentry-companion' ), UpdateSentry_Companion_Audit_Log::RETENTION_DAYS )
-					);
-					?>
+					<div class="us-row">
+						<dt><?php esc_html_e( 'Clone session', 'updatesentry-companion' ); ?></dt>
+						<dd>
+							<?php if ( null === $session ) : ?>
+								<span class="us-badge us-badge--muted"><?php esc_html_e( 'None open', 'updatesentry-companion' ); ?></span>
+							<?php else : ?>
+								<span class="us-badge us-badge--success"><?php esc_html_e( 'Open', 'updatesentry-companion' ); ?></span>
+								<small>
+									<?php
+									/* translators: 1: time until the session expires, e.g. "1 hour"; 2: size of the data, e.g. "20 MB". */
+									echo esc_html( sprintf( __( 'closes in %1$s · %2$s sent', 'updatesentry-companion' ), human_time_diff( time(), $session['expires_at'] ), (string) size_format( $session['bytes'] ) ) );
+									?>
+								</small>
+							<?php endif; ?>
+						</dd>
+					</div>
 				</dl>
 			</div>
+			<?php if ( null !== $session ) : ?>
+				<div class="us-card__footer">
+					<?php
+					$this->render_action_form(
+						UpdateSentry_Companion_Admin::ACTION_CLOSE_SESSION,
+						__( 'Close session', 'updatesentry-companion' ),
+						__( 'Close the clone session? A clone in progress in the app will stop.', 'updatesentry-companion' ),
+						'danger',
+						'x'
+					);
+					?>
+				</div>
+			<?php endif; ?>
 		</div>
 		<?php
 	}
@@ -724,12 +675,17 @@ class UpdateSentry_Companion_Settings_View {
 	 * @return void
 	 */
 	private function render_audit_card( int $page, int $per_page ): void {
-		$entries = $this->audit->recent( $page, $per_page );
+		$entries = $this->audit->activities( $page, $per_page );
 		?>
 		<div class="us-card us-card--log">
 			<div class="us-card__header">
 				<h2 class="us-card__title"><?php echo self::icon( 'history' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Static SVG. ?><?php esc_html_e( 'Activity log', 'updatesentry-companion' ); ?></h2>
-				<p class="us-card__desc"><?php esc_html_e( 'Pairing changes, clone sessions and every export of this site\'s database or files.', 'updatesentry-companion' ); ?></p>
+				<p class="us-card__desc">
+				<?php
+				/* translators: %d: number of days. */
+				echo esc_html( sprintf( __( 'What the app did on this site, for the last %d days.', 'updatesentry-companion' ), UpdateSentry_Companion_Audit_Log::RETENTION_DAYS ) );
+				?>
+				</p>
 			</div>
 			<div class="us-card__content us-card__content--flush">
 				<?php if ( array() === $entries ) : ?>
@@ -760,10 +716,10 @@ class UpdateSentry_Companion_Settings_View {
 	}
 
 	/**
-	 * Prints one audit row.
+	 * Prints one activity.
 	 *
-	 * @param array $entry Entry.
-	 * @phpstan-param AuditEntry $entry
+	 * @param array $entry Activity.
+	 * @phpstan-param Activity $entry
 	 *
 	 * @return void
 	 */
@@ -775,7 +731,7 @@ class UpdateSentry_Companion_Settings_View {
 		<tr>
 			<td class="us-nowrap"><?php echo esc_html( self::ago( $created ) ); ?><small><?php echo esc_html( $this->format_timestamp( $created ) ); ?></small></td>
 			<td><span class="us-badge us-badge--<?php echo esc_attr( $tone ); ?>"><?php echo esc_html( self::event_label( $entry['event'] ) ); ?></span></td>
-			<td class="us-mono us-detail"><?php echo esc_html( $this->format_detail( $entry['detail'], $entry['session_id'] ) ); ?></td>
+			<td class="us-detail"><?php echo esc_html( $this->summary( $entry ) ); ?></td>
 			<td><?php echo esc_html( $this->format_actor( $entry['user_id'], $entry['ip'] ) ); ?></td>
 		</tr>
 		<?php
@@ -811,7 +767,7 @@ class UpdateSentry_Companion_Settings_View {
 		<div class="us-card__footer us-pagination">
 			<span class="us-help">
 				<?php
-				/* translators: %s: number of log entries. */
+				/* translators: %s: number of activities. */
 				echo esc_html( sprintf( _n( '%s entry', '%s entries', $total, 'updatesentry-companion' ), number_format_i18n( $total ) ) );
 				?>
 			</span>
@@ -821,33 +777,96 @@ class UpdateSentry_Companion_Settings_View {
 	}
 
 	/**
-	 * Formats an entry's detail data as `key: value` pairs; byte counts are made readable.
+	 * Says in a few words what an activity did.
 	 *
-	 * @param array<string, mixed> $detail     Detail data.
-	 * @param string               $session_id Clone session id, if any.
+	 * @param array $entry Activity.
+	 * @phpstan-param Activity $entry
+	 *
+	 * @return string Plain text, empty when its name says it all.
+	 */
+	private function summary( array $entry ): string {
+		$details = $entry['details'];
+		$sum     = static function ( string $key ) use ( $details ): int {
+			return (int) array_sum( array_filter( array_column( $details, $key ), 'is_numeric' ) );
+		};
+		$first   = $details[0] ?? array();
+		$parts   = array();
+
+		switch ( $entry['event'] ) {
+			case 'export_db':
+				$tables = count( array_unique( array_column( $details, 'table' ) ) );
+				/* translators: %s: number of database tables. */
+				$parts[] = sprintf( _n( '%s table', '%s tables', $tables, 'updatesentry-companion' ), number_format_i18n( $tables ) );
+				break;
+			case 'export_files':
+			case 'code_installed':
+				/* translators: %s: number of files. */
+				$parts[] = sprintf( _n( '%s file', '%s files', $sum( 'files' ), 'updatesentry-companion' ), number_format_i18n( $sum( 'files' ) ) );
+				break;
+			case 'export_package':
+				/* translators: %s: number of update packages. */
+				$parts[] = sprintf( _n( '%s package', '%s packages', count( $details ), 'updatesentry-companion' ), number_format_i18n( count( $details ) ) );
+				break;
+			case 'pages_installed':
+			case 'previews_made':
+				/* translators: %s: number of pages. */
+				$parts[] = sprintf( _n( '%s page', '%s pages', $sum( 'pages' ), 'updatesentry-companion' ), number_format_i18n( $sum( 'pages' ) ) );
+				break;
+			case 'update_installed':
+				$parts[] = self::update_names( $details );
+				break;
+			case 'plugin_updated':
+				$parts[] = ( $first['from'] ?? '' ) . ' → ' . ( $first['to'] ?? '' );
+				break;
+			case 'login_enabled':
+				$parts[] = (string) ( $first['as'] ?? '' );
+				break;
+			case 'rest_block_bypassed':
+				$parts[] = (string) ( $first['code'] ?? '' );
+				break;
+			default:
+				if ( count( $details ) > 1 ) {
+					/* translators: %s: how often it happened. */
+					$parts[] = sprintf( _n( '%s time', '%s times', count( $details ), 'updatesentry-companion' ), number_format_i18n( count( $details ) ) );
+				}
+		}
+
+		if ( $sum( 'bytes' ) > 0 ) {
+			$parts[] = (string) size_format( $sum( 'bytes' ) );
+		}
+		if ( in_array( false, array_column( $details, 'ok' ), true ) ) {
+			$parts[] = __( 'not everything worked', 'updatesentry-companion' );
+		}
+		$session = '' === $entry['session_id'] ? null : $this->sessions->active();
+		if ( null !== $session && $session['id'] === $entry['session_id'] ) {
+			$parts[] = __( 'still running', 'updatesentry-companion' );
+		}
+
+		return implode( ' · ', array_filter( $parts ) );
+	}
+
+	/**
+	 * Names what was updated: the first three, and how many more.
+	 *
+	 * @param array<int, array<string, mixed>> $details Details of the updates, newest first.
 	 *
 	 * @return string Plain text.
 	 */
-	private function format_detail( array $detail, string $session_id ): string {
-		$parts = array();
-
-		foreach ( $detail as $key => $value ) {
-			if ( 'bytes' === $key && is_numeric( $value ) ) {
-				$value = size_format( (int) $value );
-			} elseif ( 'expires_in' === $key && is_numeric( $value ) ) {
-				$value = human_time_diff( 0, (int) $value );
-			} elseif ( is_bool( $value ) ) {
-				$value = $value ? 'yes' : 'no';
+	private static function update_names( array $details ): string {
+		$names = array();
+		foreach ( array_reverse( $details ) as $detail ) {
+			$type = $detail['type'] ?? '';
+			if ( 'core_db' === $type ) { // The second half of an update of WordPress.
+				continue;
 			}
-
-			$parts[] = $key . ': ' . ( is_scalar( $value ) ? (string) $value : (string) wp_json_encode( $value ) );
+			$target  = (string) ( $detail['target'] ?? '' );
+			$name    = 'core' === $type ? 'WordPress' : ( '.' === dirname( $target ) ? basename( $target, '.php' ) : dirname( $target ) );
+			$names[] = trim( $name . ' ' . ( $detail['to'] ?? '' ) );
 		}
+		$text = implode( ', ', array_slice( $names, 0, 3 ) );
 
-		if ( '' !== $session_id ) {
-			$parts[] = 'session: ' . substr( $session_id, 0, 8 );
-		}
-
-		return implode( ' · ', $parts );
+		/* translators: 1: names of updates; 2: number of further updates. */
+		return count( $names ) > 3 ? sprintf( __( '%1$s and %2$d more', 'updatesentry-companion' ), $text, count( $names ) - 3 ) : $text;
 	}
 
 	/**

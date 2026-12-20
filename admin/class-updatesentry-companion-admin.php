@@ -54,7 +54,7 @@ class UpdateSentry_Companion_Admin {
 	/**
 	 * Audit entries per page.
 	 */
-	private const PER_PAGE = 50;
+	private const PER_PAGE = 20;
 
 	/**
 	 * Pairing store.

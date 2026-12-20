@@ -439,7 +439,8 @@ class UpdateSentry_Companion_REST_Pages_Controller extends UpdateSentry_Companio
 					'pages' => count( $result['pages'] ),
 					'first' => $result['pages'][0]['title'] ?? '',
 					'ok'    => $result['ok'],
-				)
+				),
+				(string) $request->get_param( 'run_id' )
 			);
 		}
 

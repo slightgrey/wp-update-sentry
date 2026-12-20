@@ -137,7 +137,8 @@ class UpdateSentry_Companion_REST_Update_Controller extends UpdateSentry_Compani
 				'from'   => $result['from_version'],
 				'to'     => $result['to_version'],
 				'ok'     => $result['ok'],
-			)
+			),
+			(string) $request->get_param( 'run_id' )
 		);
 
 		return $this->no_store( $result );
