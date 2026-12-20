@@ -3,7 +3,7 @@ Tags: updates, staging, testing, rollback
 Requires at least: 6.0
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 0.6.0
+Stable tag: 0.7.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -38,6 +38,10 @@ To keep your security plugin's rule for this plugin too, add this to a small plu
 The app will then not be able to reach the site while that rule is on.
 
 == Changelog ==
+
+= 0.7.0 =
+* The app can update this plugin to its newest release. A version that can't be installed is taken back.
+* The app and computer names on the settings page come from the label that the site has in the app.
 
 = 0.6.0 =
 * New versions of this plugin show up in wp-admin, like those of other plugins. They come from its releases on GitHub.

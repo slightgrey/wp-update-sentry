@@ -195,6 +195,7 @@ class UpdateSentry_Companion {
 		require_once $dir . 'includes/class-updatesentry-companion-package-export.php';
 		require_once $dir . 'includes/class-updatesentry-companion-rest-export-package-controller.php';
 		require_once $dir . 'includes/class-updatesentry-companion-self-update.php';
+		require_once $dir . 'includes/class-updatesentry-companion-rest-app-controller.php';
 		require_once $dir . 'admin/class-updatesentry-companion-admin.php';
 		require_once $dir . 'admin/class-updatesentry-companion-settings-view.php';
 	}
@@ -281,6 +282,7 @@ class UpdateSentry_Companion {
 			new UpdateSentry_Companion_REST_Pages_Controller( $auth, $this->audit ),
 			new UpdateSentry_Companion_REST_Fix_Controller( $auth, $this->audit ),
 			new UpdateSentry_Companion_REST_Access_Controller( $auth, $this->login, $this->previews ),
+			new UpdateSentry_Companion_REST_App_Controller( $auth, $this->pairing, new UpdateSentry_Companion_Self_Update(), $this->audit ),
 		);
 
 		foreach ( $controllers as $controller ) {

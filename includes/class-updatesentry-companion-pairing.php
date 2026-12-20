@@ -214,6 +214,25 @@ class UpdateSentry_Companion_Pairing {
 	}
 
 	/**
+	 * Changes the paired app's details. The log notes a new name, not every new version.
+	 *
+	 * @param array<string, string> $app App details: `name`, `version`, `machine`.
+	 *
+	 * @return void
+	 */
+	public function change_app( array $app ): void {
+		$old = $this->get_paired_app();
+		if ( null === $old ) {
+			return;
+		}
+
+		update_option( self::OPTION_APP, array_merge( $old, $app ), false );
+		if ( $old['name'] !== $app['name'] || $old['machine'] !== $app['machine'] ) {
+			$this->audit->log( 'app_changed', array_filter( $app ) );
+		}
+	}
+
+	/**
 	 * Returns the pending pairing code if it can still be used.
 	 *
 	 * @return PairingCode|null The code, or null when none, expired or out of attempts.

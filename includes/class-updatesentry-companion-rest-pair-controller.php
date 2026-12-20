@@ -91,7 +91,7 @@ class UpdateSentry_Companion_REST_Pair_Controller extends WP_REST_Controller {
 	 * @return WP_REST_Response|WP_Error Response (201) or error.
 	 */
 	public function create_item( $request ) {
-		$secret = $this->pairing->exchange_code( (string) $request->get_param( 'code' ), $this->app_details( $request ) );
+		$secret = $this->pairing->exchange_code( (string) $request->get_param( 'code' ), self::app_details( $request ) );
 
 		if ( is_wp_error( $secret ) ) {
 			return $secret;
@@ -129,11 +129,6 @@ class UpdateSentry_Companion_REST_Pair_Controller extends WP_REST_Controller {
 	 * @return array<string, mixed> Schema properties.
 	 */
 	private function request_properties(): array {
-		$detail = array(
-			'type'      => 'string',
-			'maxLength' => self::MAX_DETAIL_LENGTH,
-		);
-
 		return array(
 			'code' => array(
 				'description' => __( 'Pairing code shown in Settings → UpdateSentry.', 'updatesentry-companion' ),
@@ -143,15 +138,28 @@ class UpdateSentry_Companion_REST_Pair_Controller extends WP_REST_Controller {
 				'maxLength'   => 64,
 				'context'     => array(),
 			),
-			'app'  => array(
-				'description' => __( 'The app that pairs: name, version and computer name, shown in wp-admin.', 'updatesentry-companion' ),
-				'type'        => 'object',
-				'context'     => array(),
-				'properties'  => array(
-					'name'    => $detail,
-					'version' => $detail,
-					'machine' => $detail,
-				),
+			'app'  => array( 'context' => array() ) + self::app_schema(),
+		);
+	}
+
+	/**
+	 * Returns the schema of the app's details.
+	 *
+	 * @return array<string, mixed> Schema.
+	 */
+	public static function app_schema(): array {
+		$detail = array(
+			'type'      => 'string',
+			'maxLength' => self::MAX_DETAIL_LENGTH,
+		);
+
+		return array(
+			'description' => __( 'The app: name, version and computer name, shown in wp-admin.', 'updatesentry-companion' ),
+			'type'        => 'object',
+			'properties'  => array(
+				'name'    => $detail,
+				'version' => $detail,
+				'machine' => $detail,
 			),
 		);
 	}
@@ -184,7 +192,7 @@ class UpdateSentry_Companion_REST_Pair_Controller extends WP_REST_Controller {
 	 *
 	 * @return array<string, string> Details: `name`, `version`, `machine`.
 	 */
-	private function app_details( WP_REST_Request $request ): array {
+	public static function app_details( WP_REST_Request $request ): array {
 		$app = $request->get_param( 'app' );
 		$app = is_array( $app ) ? $app : array();
 

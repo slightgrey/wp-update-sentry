@@ -143,6 +143,8 @@ class UpdateSentry_Companion_Settings_View {
 		$labels = array(
 			'code_generated'      => __( 'Pairing code created', 'updatesentry-companion' ),
 			'paired'              => __( 'App paired', 'updatesentry-companion' ),
+			'app_changed'         => __( 'App renamed', 'updatesentry-companion' ),
+			'plugin_updated'      => __( 'This plugin updated', 'updatesentry-companion' ),
 			'pairing_failed'      => __( 'Wrong pairing code', 'updatesentry-companion' ),
 			'secret_rotated'      => __( 'Secret rotated', 'updatesentry-companion' ),
 			'unpaired'            => __( 'App unpaired', 'updatesentry-companion' ),

@@ -16,6 +16,7 @@ if ( ! defined( 'WPINC' ) ) {
  * plugin updates anyway. The newest release has a small update.json, which needs no access key and
  * doesn't count towards the limits of GitHub's API.
  *
+ * @phpstan-import-type InstallResult from UpdateSentry_Companion_Installer
  * @phpstan-type Release array{version: string, requires: string, tested: string, requires_php: string, released: string, package: string, changelog: list<array{version: string, changes: list<string>}>}
  */
 class UpdateSentry_Companion_Self_Update {
@@ -134,7 +135,91 @@ class UpdateSentry_Companion_Self_Update {
 			return $response;
 		}
 
-		return new WP_Error( 'updatesentry_deploy_running', __( 'The WP Update Sentry app is deploying to this site right now. Update the plugin when it has finished.', 'updatesentry-companion' ) );
+		return self::deploy_error();
+	}
+
+	/**
+	 * Builds the error for an update during a deploy.
+	 *
+	 * @return WP_Error Error.
+	 */
+	private static function deploy_error(): WP_Error {
+		return new WP_Error( 'updatesentry_deploy_running', __( 'The WP Update Sentry app is deploying to this site right now. Update the plugin when it has finished.', 'updatesentry-companion' ), array( 'status' => 409 ) );
+	}
+
+	/**
+	 * Updates this plugin to the newest release, as the app asks. The old version is put back when that fails.
+	 *
+	 * @return array|WP_Error Outcome, or why it couldn't start.
+	 * @phpstan-return InstallResult|WP_Error
+	 */
+	public function install() {
+		if ( self::deploy_runs() ) {
+			return self::deploy_error();
+		}
+		$release = $this->fetch();
+		if ( null === $release ) {
+			return new WP_Error( 'updatesentry_no_release', __( 'The site can\'t reach GitHub, where the new versions are. Try again later.', 'updatesentry-companion' ), array( 'status' => 502 ) );
+		}
+		if ( version_compare( $release['version'], UPDATESENTRY_COMPANION_VERSION, '<=' ) ) {
+			return new WP_Error( 'updatesentry_up_to_date', __( 'The plugin is up to date already.', 'updatesentry-companion' ), array( 'status' => 409 ) );
+		}
+		if ( ! is_wp_version_compatible( $release['requires'] ) || ! is_php_version_compatible( $release['requires_php'] ) ) {
+			return new WP_Error(
+				'updatesentry_not_compatible',
+				/* translators: 1: plugin version, 2: WordPress version, 3: PHP version. */
+				sprintf( __( 'Version %1$s needs WordPress %2$s and PHP %3$s or newer.', 'updatesentry-companion' ), $release['version'], $release['requires'], $release['requires_php'] ),
+				array( 'status' => 409 )
+			);
+		}
+
+		UpdateSentry_Companion_Installer::load_admin_includes();
+		$zip = download_url( $release['package'], 60 );
+		if ( is_wp_error( $zip ) ) {
+			/* translators: %s: reason. */
+			return new WP_Error( 'updatesentry_no_download', sprintf( __( 'The new version could not be downloaded from GitHub: %s', 'updatesentry-companion' ), $zip->get_error_message() ), array( 'status' => 502 ) );
+		}
+		$result = $this->install_zip( $zip, $release['version'] );
+		if ( file_exists( $zip ) ) {
+			wp_delete_file( $zip );
+		}
+
+		return $result;
+	}
+
+	/**
+	 * Installs a downloaded release.
+	 *
+	 * @param string $zip     File.
+	 * @param string $version Version it must hold.
+	 *
+	 * @return array|WP_Error Outcome, or why it couldn't start.
+	 * @phpstan-return InstallResult|WP_Error
+	 */
+	private function install_zip( string $zip, string $version ) {
+		$deploy = new UpdateSentry_Companion_Deploy( 'self-update-' . time() );
+		$store  = $deploy->store();
+		$sha256 = (string) hash_file( 'sha256', $zip );
+		$lock   = $store->ensure() ? UpdateSentry_Recovery::lock( UpdateSentry_Companion_Deploy::root(), 5.0 ) : null;
+		if ( null === $lock || ! copy( $zip, $store->package_path( $sha256 ) ) ) {
+			$store->delete();
+			return null === $lock
+				? UpdateSentry_Companion_REST_Deploy_Controller::busy()
+				: new WP_Error( 'updatesentry_not_saved', __( 'The new version could not be saved on the site. Is its disk full?', 'updatesentry-companion' ), array( 'status' => 500 ) );
+		}
+		if ( self::deploy_runs() ) { // One may have started during the download.
+			$store->delete();
+			return self::deploy_error();
+		}
+
+		$result = ( new UpdateSentry_Companion_Installer( $deploy ) )->install( 'plugin', plugin_basename( UPDATESENTRY_COMPANION_FILE ), $version, $sha256, '' );
+		UpdateSentry_Companion_Installer::end_maintenance();
+		$moved = glob( $store->dir() . '/old/plugin/*' );
+		if ( is_wp_error( $result ) || $result['ok'] || array() === $moved ) {
+			$store->delete(); // Else the old version couldn't be put back, and this is the only copy.
+		}
+
+		return $result;
 	}
 
 	/**
