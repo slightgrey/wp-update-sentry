@@ -167,7 +167,7 @@ class UpdateSentry_Companion_Page_Changes {
 			}
 			$item['after']  = UpdateSentry_Companion_Pages::fingerprint( $saved );
 			$item['status'] = $saved['post']['post_status'];
-			$item['link']   = (string) get_permalink( $item['live'] );
+			$item['link']   = UpdateSentry_Companion_Page_Thrive::is_part( $saved['post']['post_type'] ) ? '' : (string) get_permalink( $item['live'] );
 			$this->set_item( $i, $item );
 		}
 
@@ -265,6 +265,13 @@ class UpdateSentry_Companion_Page_Changes {
 			}
 		}
 		foreach ( $package['pages'] as $page ) {
+			if ( UpdateSentry_Companion_Page_Thrive::has_type( $page['post']['post_type'] ) ) {
+				if ( UpdateSentry_Companion_Page_Thrive::is_active() ) {
+					continue;
+				}
+				/* translators: %s: title of a template. */
+				return new WP_Error( 'updatesentry_bad_request', sprintf( __( '“%s” belongs to Thrive Architect, which isn’t active on this site.', 'updatesentry-companion' ), $page['post']['post_title'] ), array( 'status' => 409 ) );
+			}
 			if ( ! post_type_exists( $page['post']['post_type'] ) ) {
 				/* translators: %s: title of a template. */
 				return new WP_Error( 'updatesentry_bad_request', sprintf( __( '“%s” is a template of Elementor, which isn’t active on this site.', 'updatesentry-companion' ), $page['post']['post_title'] ), array( 'status' => 409 ) );
@@ -597,6 +604,7 @@ class UpdateSentry_Companion_Page_Changes {
 	 * @phpstan-return array{done: bool, steps: list<Step>}
 	 */
 	public function undo( array $lose, float $until ): array {
+		UpdateSentry_Companion_Page_Thrive::hold_back();
 		if ( isset( $this->state['pages'] ) && ! $this->state['pages']['done'] && '' === $this->state['pages']['error'] ) {
 			// A request of a deploy that was given up may still arrive: it saves nothing any more.
 			$this->fail( __( 'The deploy was taken back.', 'updatesentry-companion' ) );

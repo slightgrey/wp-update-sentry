@@ -58,11 +58,14 @@ class UpdateSentry_Companion_Page_Source {
 		$references = new UpdateSentry_Companion_Page_References( $this->since );
 		$out        = array();
 		foreach ( UpdateSentry_Companion_Pages::load( $ids ) as $page ) {
-			$entry = UpdateSentry_Companion_Pages::info( $page ) + array(
+			$info  = UpdateSentry_Companion_Pages::info( $page );
+			$entry = $info + array(
 				'author' => $page['author'],
 				'link'   => (string) get_permalink( $page['id'] ),
 				'error'  => '',
 			);
+
+			$page['meta'] = UpdateSentry_Companion_Page_Thrive::without_files( $page['meta'] );
 
 			$bad = UpdateSentry_Companion_Pages::not_text( $page );
 			if ( '' !== $bad ) {
@@ -79,6 +82,9 @@ class UpdateSentry_Companion_Page_Source {
 				$entry['error'] = $e->getMessage();
 				$out[]          = $entry;
 				continue;
+			}
+			if ( UpdateSentry_Companion_Page_Thrive::is_part( $entry['type'] ) ) {
+				$entry['link'] = ''; // Nobody opens it.
 			}
 
 			$meta = array();
@@ -134,13 +140,14 @@ class UpdateSentry_Companion_Page_Source {
 					'name' => $page['meta']['_wp_page_template'][0] ?? '',
 				),
 			),
+			'landing'   => UpdateSentry_Companion_Page_Thrive::made( $page ) ? array_filter( $page['meta']['tve_landing_page'] ?? array() ) : array(),
 			'terms'     => $page['terms'],
 			'uploads'   => $uploads,
 			'files'     => array(),
 		);
 		// What this site doesn't have either isn't missing there.
 		$missing = UpdateSentry_Companion_Page_Parts::missing( $parts );
-		foreach ( array( 'widgets', 'elements', 'blocks', 'classes', 'variables', 'globals', 'menus' ) as $kind ) {
+		foreach ( array( 'widgets', 'elements', 'blocks', 'classes', 'variables', 'globals', 'menus', 'landing' ) as $kind ) {
 			$parts[ $kind ] = array_values( array_diff( $parts[ $kind ], $missing[ $kind ] ) );
 		}
 		if ( array() !== $missing['templates'] ) {
@@ -154,7 +161,9 @@ class UpdateSentry_Companion_Page_Source {
 			'places'      => $places,
 			'parts'       => $parts,
 			'menus'       => array_values( array_filter( array_map( array( $this, 'menu' ), $parts['menus'] ) ) ),
-			'class_names' => (object) UpdateSentry_Companion_Page_Parts::class_names( $parts['classes'] ),
+			'class_names' => (object) ( UpdateSentry_Companion_Page_Parts::class_names( $parts['classes'] )
+				+ array_filter( array_map( array( UpdateSentry_Companion_Page_Thrive::class, 'style' ), array_combine( $parts['globals'], $parts['globals'] ) ) ) ),
+			'with'        => $found['with'],
 		);
 	}
 
@@ -199,7 +208,7 @@ class UpdateSentry_Companion_Page_Source {
 		return array(
 			'id'    => $id,
 			'type'  => null === $post ? '' : $post->post_type,
-			'title' => null === $post ? '' : $post->post_title,
+			'title' => null === $post ? '' : UpdateSentry_Companion_Page_Thrive::title( $post->post_type, $post->post_title, (int) $post->post_parent ),
 		);
 	}
 

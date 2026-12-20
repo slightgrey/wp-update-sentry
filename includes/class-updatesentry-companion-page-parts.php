@@ -17,14 +17,14 @@ if ( ! defined( 'WPINC' ) ) {
  *
  * @phpstan-import-type Page from UpdateSentry_Companion_Pages
  * @phpstan-type Template array{type: string, name: string}
- * @phpstan-type Parts array{widgets: list<string>, elements: list<string>, blocks: list<string>, classes: list<string>, variables: list<string>, globals: list<string>, menus: list<string>, templates: list<Template>, terms: array<string, list<string>>, uploads: list<string>, files: list<string>}
+ * @phpstan-type Parts array{widgets: list<string>, elements: list<string>, blocks: list<string>, classes: list<string>, variables: list<string>, globals: list<string>, menus: list<string>, templates: list<Template>, terms: array<string, list<string>>, uploads: list<string>, files: list<string>, landing: list<string>}
  */
 class UpdateSentry_Companion_Page_Parts {
 
 	/**
 	 * Parts that are lists of names.
 	 */
-	public const LISTS = array( 'widgets', 'elements', 'blocks', 'classes', 'variables', 'globals', 'menus', 'uploads', 'files' );
+	public const LISTS = array( 'widgets', 'elements', 'blocks', 'classes', 'variables', 'globals', 'menus', 'uploads', 'files', 'landing' );
 
 	/**
 	 * Builders by what defines their version.
@@ -81,6 +81,9 @@ class UpdateSentry_Companion_Page_Parts {
 	 * @return string Builder, `blocks` for the block editor, `classic` for plain text.
 	 */
 	public static function builder_of( array $page ): string {
+		if ( UpdateSentry_Companion_Page_Thrive::made( $page ) ) {
+			return 'thrive';
+		}
 		foreach ( self::MARKS as $key => list( $name, $want ) ) {
 			$value = $page['meta'][ $key ][0] ?? '';
 			if ( '' !== $value && ( '' === $want || $want === $value ) ) {
@@ -111,6 +114,7 @@ class UpdateSentry_Companion_Page_Parts {
 			'menus'     => array( self::class, 'has_menu' ),
 			'uploads'   => array( self::class, 'has_upload' ),
 			'files'     => array( self::class, 'may_have_file' ),
+			'landing'   => array( UpdateSentry_Companion_Page_Thrive::class, 'has_landing_page' ),
 		);
 		foreach ( self::LISTS as $kind ) {
 			$parts[ $kind ] = array_values(
@@ -275,13 +279,16 @@ class UpdateSentry_Companion_Page_Parts {
 	}
 
 	/**
-	 * Tells whether Elementor has a global color or font.
+	 * Tells whether Elementor has a global color or font, or Thrive Architect a style for the whole site.
 	 *
-	 * @param string $name For example `colors?id=primary`.
+	 * @param string $name For example `colors?id=primary` or `thrive-color?id=3`.
 	 *
 	 * @return bool True when it has.
 	 */
 	private static function has_global( string $name ): bool {
+		if ( 0 === strpos( $name, 'thrive-' ) ) {
+			return null !== UpdateSentry_Companion_Page_Thrive::style( $name );
+		}
 		$elementor = self::elementor();
 		if ( null === $elementor ) {
 			return false;

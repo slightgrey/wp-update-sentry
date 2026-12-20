@@ -87,6 +87,11 @@ class UpdateSentry_Companion_REST_Pages_Controller extends UpdateSentry_Companio
 					'type'        => 'boolean',
 					'default'     => false,
 				),
+				'thrive'    => array(
+					'description' => __( 'Whether to list Thrive Architect’s popups, symbols and forms too.', 'updatesentry-companion' ),
+					'type'        => 'boolean',
+					'default'     => false,
+				),
 			),
 			'read'    => array(
 				'ids'   => $ids,
@@ -183,7 +188,7 @@ class UpdateSentry_Companion_REST_Pages_Controller extends UpdateSentry_Companio
 		$templates = (bool) $request->get_param( 'templates' );
 
 		return $this->no_store(
-			self::site() + array( 'templates' => $templates ) + UpdateSentry_Companion_Pages::overview( (int) $request->get_param( 'after' ), $templates, new UpdateSentry_Companion_Time_Budget() )
+			self::site() + array( 'templates' => $templates ) + UpdateSentry_Companion_Pages::overview( (int) $request->get_param( 'after' ), $templates, (bool) $request->get_param( 'thrive' ), new UpdateSentry_Companion_Time_Budget() )
 		);
 	}
 
@@ -215,7 +220,8 @@ class UpdateSentry_Companion_REST_Pages_Controller extends UpdateSentry_Companio
 	/**
 	 * Returns what the app has to know about this site.
 	 *
-	 * @return array<string, mixed> `version` of the fingerprints, `max_id`, `home`, `uploads` and `builders`.
+	 * @return array<string, mixed> `version` of the fingerprints, `max_id`, `home`, `uploads` and `builders`; `thrive`: this version
+	 *                              knows how Thrive Architect stores pages.
 	 */
 	private static function site(): array {
 		return array(
@@ -224,6 +230,7 @@ class UpdateSentry_Companion_REST_Pages_Controller extends UpdateSentry_Companio
 			'home'     => home_url(),
 			'uploads'  => wp_upload_dir( null, false )['baseurl'],
 			'builders' => (object) UpdateSentry_Companion_Page_Parts::builders(),
+			'thrive'   => true,
 		);
 	}
 
@@ -381,6 +388,7 @@ class UpdateSentry_Companion_REST_Pages_Controller extends UpdateSentry_Companio
 			'terms'     => $terms,
 			'uploads'   => $names( $raw['uploads'] ?? array() ),
 			'files'     => $names( $raw['files'] ?? array() ),
+			'landing'   => $names( $raw['landing'] ?? array() ),
 		);
 	}
 

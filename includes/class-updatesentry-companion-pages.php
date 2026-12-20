@@ -77,7 +77,7 @@ class UpdateSentry_Companion_Pages {
 	 * @return bool True when it is neither sent nor compared.
 	 */
 	public static function is_own_field( string $key ): bool {
-		return 1 === preg_match( self::OWN_FIELDS, $key );
+		return 1 === preg_match( self::OWN_FIELDS, $key ) || UpdateSentry_Companion_Page_Thrive::is_own_field( $key );
 	}
 
 	/**
@@ -90,7 +90,8 @@ class UpdateSentry_Companion_Pages {
 	 * @return bool True when it can.
 	 */
 	public static function is_deployable( string $type, string $kind ): bool {
-		return self::TEMPLATE === $type ? ! in_array( $kind, array( '', 'kit', 'code_snippet' ), true ) : in_array( $type, self::TYPES, true );
+		return self::TEMPLATE === $type ? ! in_array( $kind, array( '', 'kit', 'code_snippet' ), true )
+			: in_array( $type, self::TYPES, true ) || UpdateSentry_Companion_Page_Thrive::has_type( $type );
 	}
 
 	/**
@@ -98,16 +99,17 @@ class UpdateSentry_Companion_Pages {
 	 *
 	 * @param int                                $after     Number of the last page of the answer before.
 	 * @param bool                               $templates Whether to list Elementor's templates too.
+	 * @param bool                               $thrive    Whether to list Thrive Architect's popups, symbols and forms too.
 	 * @param UpdateSentry_Companion_Time_Budget $budget    Time budget.
 	 *
 	 * @return array{pages: array<int, array>, next: int} Pages by number, and where to go on (0: that was all).
 	 * @phpstan-return array{pages: list<Info>, next: int}
 	 */
-	public static function overview( int $after, bool $templates, UpdateSentry_Companion_Time_Budget $budget ): array {
+	public static function overview( int $after, bool $templates, bool $thrive, UpdateSentry_Companion_Time_Budget $budget ): array {
 		global $wpdb;
 
 		$out   = array();
-		$names = $templates ? array_merge( self::TYPES, array( self::TEMPLATE ) ) : self::TYPES;
+		$names = array_merge( self::TYPES, $templates ? array( self::TEMPLATE ) : array(), $thrive ? UpdateSentry_Companion_Page_Thrive::types() : array() );
 		$types = implode( ',', array_fill( 0, count( $names ), '%s' ) );
 		do {
 			$ids = $wpdb->get_col( // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- As they are stored, now.
@@ -119,7 +121,7 @@ class UpdateSentry_Companion_Pages {
 			foreach ( self::load( array_map( 'intval', $ids ) ) as $page ) {
 				$after = $page['id'];
 				$info  = self::info( $page );
-				if ( self::is_deployable( $info['type'], $info['kind'] ) ) {
+				if ( self::is_deployable( $info['type'], $info['kind'] ) && UpdateSentry_Companion_Page_Thrive::is_listed( $info['type'], $info['parent'] ) ) {
 					$out[] = $info;
 				}
 			}
@@ -158,17 +160,20 @@ class UpdateSentry_Companion_Pages {
 	 * @phpstan-return Info
 	 */
 	public static function info( array $page ): array {
+		$type = $page['post']['post_type'];
+		$kind = self::TEMPLATE === $type ? $page['meta'][ self::KIND ][0] ?? '' : '';
+
 		return array(
 			'id'          => $page['id'],
-			'type'        => $page['post']['post_type'],
-			'title'       => $page['post']['post_title'],
+			'type'        => $type,
+			'title'       => UpdateSentry_Companion_Page_Thrive::title( $type, $page['post']['post_title'], (int) $page['post']['post_parent'] ),
 			'slug'        => $page['post']['post_name'],
 			'status'      => $page['post']['post_status'],
 			'parent'      => (int) $page['post']['post_parent'],
 			'modified'    => $page['modified'],
 			'by'          => $page['by'],
 			'fingerprint' => self::fingerprint( $page ),
-			'kind'        => self::TEMPLATE === $page['post']['post_type'] ? $page['meta'][ self::KIND ][0] ?? '' : '',
+			'kind'        => UpdateSentry_Companion_Page_Thrive::has_type( $type ) ? UpdateSentry_Companion_Page_Thrive::kind( $page ) : $kind,
 			'conditions'  => self::conditions( $page ),
 		);
 	}

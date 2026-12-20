@@ -20,7 +20,7 @@ if ( ! defined( 'WPINC' ) ) {
  *
  * @phpstan-import-type Page from UpdateSentry_Companion_Pages
  * @phpstan-import-type Menu from UpdateSentry_Companion_Page_Menus
- * @phpstan-type Found array{media: list<int>, posts: array<int, string>, places: array<int, list<string>>, widgets: list<string>, elements: list<string>, blocks: list<string>, classes: list<string>, variables: list<string>, globals: list<string>, menus: list<string>}
+ * @phpstan-type Found array{media: list<int>, posts: array<int, string>, places: array<int, list<string>>, widgets: list<string>, elements: list<string>, blocks: list<string>, classes: list<string>, variables: list<string>, globals: list<string>, menus: list<string>, with: list<int>}
  */
 class UpdateSentry_Companion_Page_References {
 
@@ -44,8 +44,30 @@ class UpdateSentry_Companion_Page_References {
 		'popup_id'     => 'template',
 		'component_id' => 'template',
 		'ref'          => 'template',
+		'l_id'         => 'template',
+		'lightbox_id'  => 'template',
 		'post_id'      => 'link',
 		'page_id'      => 'link',
+	);
+
+	/**
+	 * Fields that hold the number of a template.
+	 */
+	private const TEMPLATE_FIELDS = array( '_tve_header', '_tve_footer' );
+
+	/**
+	 * How texts of Thrive Architect name popups, symbols and the settings of forms, and how all name a page in styles.
+	 */
+	private const NAMED = array(
+		'l_id'           => '/((?:&quot;|\\\\*")l_id(?:&quot;|\\\\*"):\s*(?:&quot;|\\\\*")?)(\d+)/',
+		'lightbox_'      => '/(\btve_thrive_lightbox_)(\d+)/',
+		'thrv_symbol_'   => '/(\bthrv_symbol_)(\d+)/',
+		'post_symbol__'  => '/(__CONFIG_post_symbol__\{[^\d}]*)(\d+)/',
+		'thrive_symbol ' => '/(\bthrive_symbol id=\\\\*[\'"])(\d+)/',
+		'settings-id'    => '/(\bdata-settings-id=\\\\*["\'])(\d+)/',
+		'__FILE_SETUP__' => '/(__FILE_SETUP__)(\d+)(?=__FILE_SETUP__)/',
+		'page-id-'       => '/(?<![\w-])(page-id-)(\d+)/',
+		'postid-'        => '/(?<![\w-])(postid-)(\d+)/',
 	);
 
 	/**
@@ -142,12 +164,13 @@ class UpdateSentry_Companion_Page_References {
 			'variables' => array(),
 			'globals'   => array(),
 			'menus'     => array(),
+			'with'      => array(),
 		);
 	}
 
 	/**
 	 * Returns what the pages since the last reset refer to: new files, new posts with what they are used as, and the
-	 * places with a new number that this class doesn't know, by number.
+	 * places with a new number that this class doesn't know, by number. `with` are parts of the page, new or not.
 	 *
 	 * @return array Findings.
 	 * @phpstan-return Found
@@ -157,7 +180,7 @@ class UpdateSentry_Companion_Page_References {
 		foreach ( $found['places'] as $id => $places ) {
 			$found['places'][ $id ] = array_values( array_unique( $places ) );
 		}
-		foreach ( array( 'media', 'widgets', 'elements', 'blocks', 'classes', 'variables', 'globals', 'menus' ) as $kind ) {
+		foreach ( array( 'media', 'widgets', 'elements', 'blocks', 'classes', 'variables', 'globals', 'menus', 'with' ) as $kind ) {
 			$found[ $kind ] = array_values( array_unique( $found[ $kind ] ) );
 		}
 
@@ -273,6 +296,9 @@ class UpdateSentry_Companion_Page_References {
 		if ( 1 === preg_match( '/^\d+$/D', $value ) ) {
 			if ( 1 === preg_match( self::IMAGE_FIELDS, $key ) ) {
 				return (string) $this->media_number( (int) $value );
+			}
+			if ( in_array( $key, self::TEMPLATE_FIELDS, true ) ) {
+				return (string) $this->post_number( (int) $value, 'template' );
 			}
 			$this->note_unknown( (int) $value, $key );
 
@@ -504,10 +530,15 @@ class UpdateSentry_Companion_Page_References {
 		$text = $this->replace(
 			'/(\bwp-image-|\battachment_(?=\d+["\'\\\\])|\bdata-id=\\\\?["\'])(\d+)/',
 			function ( array $m ): string {
-				return $m[1] . $this->media_number( (int) $m[2] );
+				$id = (int) $m[2];
+				// Thrive's symbols have their number there too.
+				$symbol = 'd' === $m[1][0] && ! isset( $this->media[ $id ] ) && ( isset( $this->posts[ $id ] ) || 'tcb_symbol' === $this->type( $id ) );
+
+				return $m[1] . ( $symbol ? $this->post_number( $id, 'template' ) : $this->media_number( $id ) );
 			},
 			$text
 		);
+		$text = $this->named( $text );
 		$text = $this->replace(
 			'~((?:' . preg_quote( $this->host, '~' ) . '[^\s"\'<>?]*|["\'(]/?)\?(?:[^\s"\'<>]*[&;])?(?:p|page_id|attachment_id)=)(\d+)~i',
 			function ( array $m ): string {
@@ -522,6 +553,44 @@ class UpdateSentry_Companion_Page_References {
 		}
 
 		return null === $this->links ? $text : $this->links->apply( $text );
+	}
+
+	/**
+	 * Converts the numbers of popups, symbols, forms and pages in a text, and notes the other things of Thrive Architect.
+	 *
+	 * @param string $text Text.
+	 *
+	 * @return string Text.
+	 */
+	private function named( string $text ): string {
+		foreach ( self::NAMED as $sign => $pattern ) {
+			if ( false === strpos( $text, $sign ) ) {
+				continue;
+			}
+			$part = in_array( $sign, array( 'settings-id', '__FILE_SETUP__' ), true );
+			$role = in_array( $sign, array( 'page-id-', 'postid-' ), true ) ? 'link' : 'template';
+			$text = $this->replace(
+				$pattern,
+				function ( array $m ) use ( $part, $role ): string {
+					$id = (int) $m[2];
+					if ( $part && $id > 0 ) {
+						$this->found['with'][] = $id;
+					}
+
+					return $m[1] . $this->post_number( $id, $role );
+				},
+				$text
+			);
+		}
+		if ( null === $this->links ) { // Only where the page is read. They keep their keys.
+			foreach ( UpdateSentry_Companion_Page_Thrive::conditionals( $text ) as $id ) {
+				$this->found['with'][] = $id;
+				$this->post_number( $id, 'template' );
+			}
+			$this->found['globals'] = array_merge( $this->found['globals'], UpdateSentry_Companion_Page_Thrive::styles( $text ) );
+		}
+
+		return $text;
 	}
 
 	/**
@@ -570,7 +639,7 @@ class UpdateSentry_Companion_Page_References {
 						},
 						$settings
 					);
-				} elseif ( 'caption' !== $m[1] ) {
+				} elseif ( 'caption' !== $m[1] && 'thrive_symbol' !== $m[1] ) {
 					preg_match_all( '/\b([\w-]+)=\\\\?["\']?([\d,\s]+)(?=["\'\\\\\s]|$)/', $settings, $all, PREG_SET_ORDER );
 					foreach ( $all as $setting ) {
 						foreach ( wp_parse_id_list( $setting[2] ) as $id ) {

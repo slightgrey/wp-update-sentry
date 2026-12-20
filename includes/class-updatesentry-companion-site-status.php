@@ -489,7 +489,7 @@ class UpdateSentry_Companion_Site_Status {
 		return array(
 			'deployable' => array() === $blockers,
 			'blockers'   => $blockers,
-			'abilities'  => array( 'files', 'pages', 'templates', 'previews', 'login', 'app', 'self-update' ),
+			'abilities'  => array( 'files', 'pages', 'templates', 'previews', 'login', 'app', 'self-update', 'thrive' ),
 		);
 	}
 }

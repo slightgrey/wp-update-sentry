@@ -177,6 +177,7 @@ class UpdateSentry_Companion {
 		require_once $dir . 'includes/class-updatesentry-companion-code-changes.php';
 		require_once $dir . 'includes/class-updatesentry-companion-rest-files-controller.php';
 		require_once $dir . 'includes/class-updatesentry-companion-pages.php';
+		require_once $dir . 'includes/class-updatesentry-companion-page-thrive.php';
 		require_once $dir . 'includes/class-updatesentry-companion-page-links.php';
 		require_once $dir . 'includes/class-updatesentry-companion-page-menus.php';
 		require_once $dir . 'includes/class-updatesentry-companion-page-references.php';
@@ -229,6 +230,7 @@ class UpdateSentry_Companion {
 	private function define_deploy_hooks(): void {
 		add_action( 'updatesentry_companion_unpaired', array( UpdateSentry_Companion_Deploy::class, 'abandon' ), 10, 0 );
 		add_action( 'updatesentry_companion_deactivate', array( UpdateSentry_Companion_Deploy::class, 'abandon' ), 10, 0 );
+		add_filter( 'add_post_metadata', array( UpdateSentry_Companion_Page_Thrive::class, 'skip_empty_fonts' ), 10, 4 );
 		add_action( UpdateSentry_Companion_Deploy::PRUNE_HOOK, array( UpdateSentry_Companion_Deploy::class, 'prune_by_cron' ) );
 		$this->loader->add_action( 'plugins_loaded', new UpdateSentry_Companion_Checkout_Pause(), 'init' );
 	}

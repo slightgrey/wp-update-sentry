@@ -3,7 +3,7 @@ Tags: updates, staging, testing, rollback
 Requires at least: 6.0
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 0.7.1
+Stable tag: 0.8.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -11,7 +11,7 @@ Connects this site to the WP Update Sentry desktop app, which tests updates on a
 
 == Description ==
 
-WP Update Sentry is a desktop app that copies a WordPress site to a local clone, applies pending plugin, theme and core updates there, checks the pages for visual and PHP errors, and then deploys the tested updates to the live site with a rollback path. It can also deploy files of themes and plugins that you edited on your computer, and single pages, posts and Elementor templates that you made or changed in the clone.
+WP Update Sentry is a desktop app that copies a WordPress site to a local clone, applies pending plugin, theme and core updates there, checks the pages for visual and PHP errors, and then deploys the tested updates to the live site with a rollback path. It can also deploy files of themes and plugins that you edited on your computer, and single pages, posts, Elementor templates and Thrive Architect popups and symbols that you made or changed in the clone.
 
 This plugin is the live-site side of that app. It lets the paired app read the site's status and pending updates, export the database and files for the clone, and apply, back up and roll back updates, changed theme and plugin files, and pages.
 
@@ -38,6 +38,9 @@ To keep your security plugin's rule for this plugin too, add this to a small plu
 The app will then not be able to reach the site while that rule is on.
 
 == Changelog ==
+
+= 0.8.0 =
+* Saves pages made with Thrive Architect, with their popups, headers, footers, symbols and form settings.
 
 = 0.7.1 =
 * Settings page: the activity log says in one line what took many requests, such as a database export.

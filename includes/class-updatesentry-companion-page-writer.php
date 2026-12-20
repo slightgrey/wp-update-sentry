@@ -55,11 +55,12 @@ class UpdateSentry_Companion_Page_Writer {
 		global $wpdb;
 
 		kses_remove_filters(); // The text was allowed where it was written.
+		UpdateSentry_Companion_Page_Thrive::hold_back();
 		$notes = array();
 		$post  = $page['post'];
 		if ( '' !== $post['post_name'] ) {
 			$name = wp_unique_post_slug( $post['post_name'], $id, 'publish', $post['post_type'], (int) $post['post_parent'] );
-			if ( $name !== $post['post_name'] && UpdateSentry_Companion_Pages::TEMPLATE === $post['post_type'] ) {
+			if ( $name !== $post['post_name'] && ! in_array( $post['post_type'], UpdateSentry_Companion_Pages::TYPES, true ) ) {
 				$post['post_name'] = $name; // Nobody opens a template by its address.
 			} elseif ( $name !== $post['post_name'] ) {
 				/* translators: 1: address, 2: address. */
