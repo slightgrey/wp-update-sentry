@@ -26,9 +26,9 @@ class UpdateSentry_Companion_Page_Writer {
 	public const TEMPLATE_KINDS = 'elementor_library_type';
 
 	/**
-	 * Fields that Elementor fills again when they are gone.
+	 * Fields that Elementor and Spectra fill again when they are gone.
 	 */
-	private const ELEMENTOR_CACHES = array(
+	private const CACHES = array(
 		'_elementor_css',
 		'_elementor_page_assets',
 		'_elementor_element_cache',
@@ -37,6 +37,10 @@ class UpdateSentry_Companion_Page_Writer {
 		'_elementor_global_class_usage_indexed_preview',
 		'_elementor_used_global_class',
 		'_elementor_used_global_class_preview',
+		'_uag_page_assets',
+		'_uag_css_file_name',
+		'_uag_js_file_name',
+		'_uagb_toc_options',
 	);
 
 	/**
@@ -75,7 +79,7 @@ class UpdateSentry_Companion_Page_Writer {
 		}
 
 		self::write_fields( $id, $page['meta'] );
-		foreach ( self::ELEMENTOR_CACHES as $key ) {
+		foreach ( self::CACHES as $key ) {
 			delete_post_meta( $id, $key );
 		}
 		$notes = array_merge( $notes, self::write_terms( $id, $post['post_type'], $page['terms'] ) );

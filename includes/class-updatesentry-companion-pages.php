@@ -25,7 +25,13 @@ class UpdateSentry_Companion_Pages {
 	/**
 	 * Version of the fingerprints. Two with different versions can't be compared.
 	 */
-	public const VERSION = 1;
+	public const VERSION = 2;
+
+	/**
+	 * Fields that count since version 2 no more: Spectra's caches. A site without any has the same fingerprints in
+	 * version 1.
+	 */
+	private const SINCE_2 = array( '_uag_page_assets', '_uag_css_file_name', '_uag_js_file_name', '_uag_migration_processed', '_uagb_previous_block_counts', '_uagb_last_spectra_edit', '_uagb_toc_options' );
 
 	/**
 	 * Post types that are deployed.
@@ -54,9 +60,11 @@ class UpdateSentry_Companion_Pages {
 
 	/**
 	 * Fields that belong to one site, or change when somebody only looks at the page: locks, caches and counters.
+	 * Spectra fills its caches when a page is first shown (SINCE_2).
 	 */
 	private const OWN_FIELDS = '/^(?:_edit_lock|_edit_last|_wp_old_slug|_wp_old_date|_wp_trash_meta_.*|_wp_desired_post_slug|_encloseme|_pingme|_oembed_.*|_updatesentry_.*'
 		. '|_elementor_(?:css|page_assets|element_cache|inline_svg|controls_usage|data_last_editor|migrations_state.*|global_class_usage_indexed.*|used_global_class.*|markdown_cache|oembed_cache)'
+		. '|_uag_(?:page_assets|css_file_name|js_file_name|migration_processed)|_uagb_(?:previous_block_counts|last_spectra_edit|toc_options)'
 		. '|(?:.*_)?post_views?(?:_count)?|_?views(?:_count)?)$/i';
 
 	/**
@@ -148,6 +156,21 @@ class UpdateSentry_Companion_Pages {
 		global $wpdb;
 
 		return (int) $wpdb->get_var( "SELECT MAX(ID) FROM $wpdb->posts" ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- As it is now.
+	}
+
+	/**
+	 * Lists the older versions whose fingerprints are the same as this one's on this site.
+	 *
+	 * @return int[] Versions.
+	 * @phpstan-return list<int>
+	 */
+	public static function compatible(): array {
+		global $wpdb;
+
+		$keys  = implode( ',', array_fill( 0, count( self::SINCE_2 ), '%s' ) );
+		$found = $wpdb->get_var( $wpdb->prepare( "SELECT 1 FROM $wpdb->postmeta WHERE meta_key IN ($keys) LIMIT 1", self::SINCE_2 ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL, WordPress.DB.PreparedSQLPlaceholders -- As it is now; placeholders.
+
+		return null === $found ? array( 1 ) : array();
 	}
 
 	/**

@@ -220,17 +220,19 @@ class UpdateSentry_Companion_REST_Pages_Controller extends UpdateSentry_Companio
 	/**
 	 * Returns what the app has to know about this site.
 	 *
-	 * @return array<string, mixed> `version` of the fingerprints, `max_id`, `home`, `uploads` and `builders`; `thrive`: this version
-	 *                              knows how Thrive Architect stores pages.
+	 * @return array<string, mixed> `version` of the fingerprints, `compatible`: older versions with the same fingerprints
+	 *                              here, `max_id`, `home`, `uploads` and `builders`; `thrive`: this version knows how
+	 *                              Thrive Architect stores pages.
 	 */
 	private static function site(): array {
 		return array(
-			'version'  => UpdateSentry_Companion_Pages::VERSION,
-			'max_id'   => UpdateSentry_Companion_Pages::max_id(),
-			'home'     => home_url(),
-			'uploads'  => wp_upload_dir( null, false )['baseurl'],
-			'builders' => (object) UpdateSentry_Companion_Page_Parts::builders(),
-			'thrive'   => true,
+			'version'    => UpdateSentry_Companion_Pages::VERSION,
+			'compatible' => UpdateSentry_Companion_Pages::compatible(),
+			'max_id'     => UpdateSentry_Companion_Pages::max_id(),
+			'home'       => home_url(),
+			'uploads'    => wp_upload_dir( null, false )['baseurl'],
+			'builders'   => (object) UpdateSentry_Companion_Page_Parts::builders(),
+			'thrive'     => true,
 		);
 	}
 

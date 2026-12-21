@@ -3,7 +3,7 @@ Tags: updates, staging, testing, rollback
 Requires at least: 6.0
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 0.8.1
+Stable tag: 0.8.2
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -38,6 +38,9 @@ To keep your security plugin's rule for this plugin too, add this to a small plu
 The app will then not be able to reach the site while that rule is on.
 
 == Changelog ==
+
+= 0.8.2 =
+* Pages: opening a page no longer counts as an edit on sites with Spectra. Its caches don't count, and a deployed page gets new ones. Clones of such sites have to be refreshed once.
 
 = 0.8.1 =
 * Security: the key that the app signs its requests with is stored encrypted, so a stolen copy of the database can't be used to reach the site. If the security keys in wp-config.php are changed, the app has to pair again.
