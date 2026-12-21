@@ -703,6 +703,6 @@ class UpdateSentry_Companion_Code_Changes {
 	 * @return WP_Error Error.
 	 */
 	private static function write_error(): WP_Error {
-		return new WP_Error( 'updatesentry_no_filesystem', __( 'The site cannot write to wp-content.', 'updatesentry-companion' ), array( 'status' => 409 ) );
+		return UpdateSentry_Companion_Backup_Store::write_error();
 	}
 }

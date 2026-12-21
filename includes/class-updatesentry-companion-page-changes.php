@@ -345,7 +345,7 @@ class UpdateSentry_Companion_Page_Changes {
 		}
 
 		return null !== $this->state && $this->deploy->save( $this->state ) ? null
-			: new WP_Error( 'updatesentry_no_filesystem', __( 'The site cannot write to wp-content.', 'updatesentry-companion' ), array( 'status' => 409 ) );
+			: UpdateSentry_Companion_Backup_Store::write_error();
 	}
 
 	/**

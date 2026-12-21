@@ -3,7 +3,7 @@ Tags: updates, staging, testing, rollback
 Requires at least: 6.0
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 0.8.2
+Stable tag: 0.8.3
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -38,6 +38,9 @@ To keep your security plugin's rule for this plugin too, add this to a small plu
 The app will then not be able to reach the site while that rule is on.
 
 == Changelog ==
+
+= 0.8.3 =
+* Deploys: when the site can't write to wp-content, the message says which file failed and why, and whether test files can be written there. Some hosts allow folders there but not files.
 
 = 0.8.2 =
 * Pages: opening a page no longer counts as an edit on sites with Spectra. Its caches don't count, and a deployed page gets new ones. Clones of such sites have to be refreshed once.

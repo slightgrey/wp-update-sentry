@@ -128,16 +128,56 @@ final class UpdateSentry_Recovery {
 	public static function write( string $path, array $data ): bool {
 		$json = json_encode( $data, JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE );
 		$temp = $path . '.' . bin2hex( random_bytes( 4 ) ) . '.tmp.php'; // PHP, so that the guard works here too.
-		if ( false === $json || strlen( self::GUARD . $json ) !== @file_put_contents( $temp, self::GUARD . $json ) ) {
+		if ( false === $json ) {
+			self::$write_failure = array( $path, 'the data could not be encoded' );
+			return false;
+		}
+		error_clear_last();
+		if ( strlen( self::GUARD . $json ) !== @file_put_contents( $temp, self::GUARD . $json ) ) {
+			self::failed( $temp, 'write' );
 			@unlink( $temp );
 			return false;
 		}
+		error_clear_last();
 		if ( @rename( $temp, $path ) ) {
 			return true;
 		}
+		self::failed( $path, 'rename' );
 		@unlink( $temp );
 
 		return false;
+	}
+
+	/**
+	 * The last file write that failed: path and PHP's reason.
+	 *
+	 * @var array{0: string, 1: string}|null
+	 */
+	private static ?array $write_failure = null;
+
+	/**
+	 * Remembers why a file write failed, from PHP's last error.
+	 *
+	 * @param string $path File.
+	 * @param string $what What was done: `write` or `rename`.
+	 *
+	 * @return void
+	 */
+	private static function failed( string $path, string $what ): void {
+		$error               = error_get_last();
+		self::$write_failure = array( $path, null !== $error ? $error['message'] : $what . ' failed, PHP gave no reason' );
+	}
+
+	/**
+	 * Returns the last file write that failed, and forgets it.
+	 *
+	 * @return array{0: string, 1: string}|null Path and PHP's reason, or null when none failed.
+	 */
+	public static function take_write_failure(): ?array {
+		$failure             = self::$write_failure;
+		self::$write_failure = null;
+
+		return $failure;
 	}
 
 	/**

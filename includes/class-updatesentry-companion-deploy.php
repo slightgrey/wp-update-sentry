@@ -159,7 +159,7 @@ class UpdateSentry_Companion_Deploy {
 		$marker['pause_checkout'] = $pause_checkout;
 
 		if ( ! $this->store->ensure() || ! UpdateSentry_Recovery::write( self::root() . '/deploy.php', $marker ) ) {
-			return new WP_Error( 'updatesentry_no_filesystem', __( 'The site cannot write to wp-content.', 'updatesentry-companion' ), array( 'status' => 409 ) );
+			return UpdateSentry_Companion_Backup_Store::write_error();
 		}
 
 		return null;

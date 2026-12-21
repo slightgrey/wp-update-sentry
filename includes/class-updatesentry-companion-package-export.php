@@ -74,7 +74,7 @@ class UpdateSentry_Companion_Package_Export {
 		UpdateSentry_Companion_Installer::load_admin_includes();
 
 		if ( ! $this->store->ensure() ) {
-			return self::error( 'updatesentry_no_filesystem', __( 'The site cannot write to wp-content.', 'updatesentry-companion' ), 409 );
+			return UpdateSentry_Companion_Backup_Store::write_error();
 		}
 
 		// The answer to an earlier request may have been lost, and the address may work only once.

@@ -37,6 +37,13 @@ class UpdateSentry_Companion_Backup_Store {
 	public const SHA256_PATTERN = '^[0-9a-f]{64}$';
 
 	/**
+	 * The last write of this class that failed: path and PHP's reason.
+	 *
+	 * @var array{0: string, 1: string}|null
+	 */
+	private static ?array $failure = null;
+
+	/**
 	 * Run id.
 	 *
 	 * @var string
@@ -86,7 +93,10 @@ class UpdateSentry_Companion_Backup_Store {
 	public function ensure(): bool {
 		$root = WP_CONTENT_DIR . '/' . self::DIR;
 
+		error_clear_last();
 		if ( ! wp_mkdir_p( $this->dir() . '/packages' ) ) {
+			$error         = error_get_last();
+			self::$failure = array( $this->dir() . '/packages', null !== $error ? $error['message'] : 'the folder could not be created' );
 			return false;
 		}
 
@@ -96,7 +106,11 @@ class UpdateSentry_Companion_Backup_Store {
 		);
 		foreach ( $files as $name => $content ) {
 			if ( ! file_exists( $root . '/' . $name ) ) {
-				file_put_contents( $root . '/' . $name, $content ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents -- WP_Filesystem may need credentials; this only writes the plugin's own folder.
+				error_clear_last();
+				if ( false === @file_put_contents( $root . '/' . $name, $content ) ) { // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents, WordPress.PHP.NoSilencedErrors.Discouraged -- WP_Filesystem may need credentials; this only writes the plugin's own folder. The reason is kept for write_error().
+					$error         = error_get_last();
+					self::$failure = array( $root . '/' . $name, null !== $error ? $error['message'] : 'write failed, PHP gave no reason' );
+				}
 			}
 		}
 
@@ -177,5 +191,84 @@ class UpdateSentry_Companion_Backup_Store {
 		$root = WP_CONTENT_DIR . '/';
 
 		return 0 === strpos( $path, $root ) ? substr( $path, strlen( $root ) ) : $path;
+	}
+
+	/**
+	 * Says that the site cannot write to wp-content, with what failed and PHP's reason, and what a
+	 * test with two small files shows: whether any file can be written in the backup folder, or only
+	 * some kinds, and whether WordPress's own upgrade folder takes them.
+	 *
+	 * @param string $code   Error code.
+	 * @param int    $status HTTP status.
+	 *
+	 * @return WP_Error Error.
+	 */
+	public static function write_error( string $code = 'updatesentry_no_filesystem', int $status = 409 ): WP_Error {
+		$failure       = UpdateSentry_Recovery::take_write_failure() ?? self::$failure;
+		self::$failure = null;
+
+		$message = __( 'The site cannot write to wp-content.', 'updatesentry-companion' );
+		if ( null !== $failure ) {
+			/* translators: 1: file below wp-content, 2: PHP's error message. */
+			$message .= ' ' . sprintf( __( 'Failed: %1$s (%2$s).', 'updatesentry-companion' ), self::relative( $failure[0] ), self::plain( $failure[1] ) );
+		}
+
+		$tests = array();
+		foreach ( array( WP_CONTENT_DIR . '/' . self::DIR, WP_CONTENT_DIR . '/upgrade' ) as $dir ) {
+			if ( ! is_dir( $dir ) ) {
+				continue;
+			}
+			$results = array();
+			foreach ( array( 'txt', 'php' ) as $extension ) {
+				$results[] = '.' . $extension . ' ' . self::probe( $dir, $extension );
+			}
+			$tests[] = self::relative( $dir ) . '/: ' . implode( ', ', $results );
+		}
+		if ( array() !== $tests ) {
+			/* translators: %s: results of the test files, e.g. "updatesentry-backups/: .txt can be written, .php cannot (Permission denied)". */
+			$message .= ' ' . sprintf( __( 'Test files: %s.', 'updatesentry-companion' ), implode( '; ', $tests ) );
+		}
+
+		return new WP_Error( $code, $message, array( 'status' => $status ) );
+	}
+
+	/**
+	 * Writes and deletes a small test file.
+	 *
+	 * @param string $dir       Folder.
+	 * @param string $extension File name extension.
+	 *
+	 * @return string What happened, for the error message.
+	 */
+	private static function probe( string $dir, string $extension ): string {
+		// phpcs:disable WordPress.WP.AlternativeFunctions, WordPress.PHP.NoSilencedErrors.Discouraged -- A test of plain PHP file writes, which is what failed.
+		$file = $dir . '/updatesentry-test-' . bin2hex( random_bytes( 4 ) ) . '.' . $extension;
+		error_clear_last();
+		$ok    = false !== @file_put_contents( $file, 'php' === $extension ? "<?php exit;\n" : "test\n" );
+		$error = error_get_last();
+		if ( $ok ) {
+			@unlink( $file );
+		}
+		// phpcs:enable WordPress.WP.AlternativeFunctions, WordPress.PHP.NoSilencedErrors.Discouraged
+
+		if ( $ok ) {
+			return __( 'can be written', 'updatesentry-companion' );
+		}
+
+		return null !== $error
+			/* translators: %s: PHP's error message. */
+			? sprintf( __( 'cannot (%s)', 'updatesentry-companion' ), self::plain( $error['message'] ) )
+			: __( 'cannot', 'updatesentry-companion' );
+	}
+
+	/**
+	 * Shortens a PHP error message: paths below wp-content become relative.
+	 *
+	 * @param string $message PHP's message.
+	 *
+	 * @return string Message.
+	 */
+	private static function plain( string $message ): string {
+		return str_replace( WP_CONTENT_DIR . '/', '', $message );
 	}
 }
