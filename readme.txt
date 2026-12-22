@@ -3,7 +3,7 @@ Tags: updates, staging, testing, rollback
 Requires at least: 6.0
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 0.8.3
+Stable tag: 0.8.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -38,6 +38,9 @@ To keep your security plugin's rule for this plugin too, add this to a small plu
 The app will then not be able to reach the site while that rule is on.
 
 == Changelog ==
+
+= 0.8.4 =
+* WP Engine: deploys and plugin updates from the app can write files. WP Engine lets only requests with its login cookie create PHP files; the plugin gives that cookie to the app, which keeps it only while it works. Needs the app from the same day.
 
 = 0.8.3 =
 * Deploys: when the site can't write to wp-content, the message says which file failed and why, and whether test files can be written there. Some hosts allow folders there but not files.

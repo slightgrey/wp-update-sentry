@@ -40,11 +40,13 @@ class UpdateSentry_Companion_REST_Ping_Controller extends UpdateSentry_Companion
 	 * @return WP_REST_Response Response.
 	 */
 	public function ping(): WP_REST_Response {
-		return $this->no_store(
-			array(
-				'ok'             => true,
-				'server_time'    => time(),
-				'plugin_version' => UPDATESENTRY_COMPANION_VERSION,
+		return UpdateSentry_Companion_REST_Status_Controller::add_host_cookies(
+			$this->no_store(
+				array(
+					'ok'             => true,
+					'server_time'    => time(),
+					'plugin_version' => UPDATESENTRY_COMPANION_VERSION,
+				)
 			)
 		);
 	}
