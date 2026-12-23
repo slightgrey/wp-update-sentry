@@ -182,8 +182,9 @@ class UpdateSentry_Companion_Updates {
 		$response = is_object( $transient ) && isset( $transient->response ) ? (array) $transient->response : array();
 		$updates  = array();
 
-		foreach ( $response as $stylesheet => $update ) {
-			$theme = wp_get_theme( (string) $stylesheet );
+		foreach ( $response as $key => $update ) {
+			$stylesheet = (string) $key;
+			$theme      = wp_get_theme( $stylesheet );
 
 			if ( ! $theme->exists() ) {
 				continue;
@@ -191,7 +192,7 @@ class UpdateSentry_Companion_Updates {
 
 			$update    = (array) $update;
 			$updates[] = array(
-				'stylesheet'      => (string) $stylesheet,
+				'stylesheet'      => $stylesheet,
 				'name'            => (string) $theme->get( 'Name' ),
 				'current_version' => (string) $theme->get( 'Version' ),
 				'new_version'     => (string) ( $update['new_version'] ?? '' ),

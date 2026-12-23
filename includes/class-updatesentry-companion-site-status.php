@@ -387,9 +387,10 @@ class UpdateSentry_Companion_Site_Status {
 		$parent = get_template();
 		$themes = array();
 
-		foreach ( wp_get_themes() as $stylesheet => $theme ) {
-			$themes[] = array(
-				'stylesheet' => (string) $stylesheet,
+		foreach ( wp_get_themes() as $key => $theme ) {
+			$stylesheet = (string) $key;
+			$themes[]   = array(
+				'stylesheet' => $stylesheet,
 				'name'       => (string) $theme->get( 'Name' ),
 				'version'    => (string) $theme->get( 'Version' ),
 				'template'   => $theme->get_template(),
