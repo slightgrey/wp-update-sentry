@@ -371,6 +371,17 @@
 .us-copy .us-btn {
 	height: auto;
 }
+.us-wrap .us-check {
+	display: inline-flex;
+	align-items: center;
+	gap: 8px;
+	font-size: 13px;
+	font-weight: 500;
+	color: var(--us-text);
+}
+.us-wrap .us-check input {
+	margin: 0;
+}
 .us-help {
 	color: var(--us-muted);
 	font-size: 12px;

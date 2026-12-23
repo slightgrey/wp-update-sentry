@@ -3,7 +3,7 @@ Tags: updates, staging, testing, rollback
 Requires at least: 6.0
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 0.8.4
+Stable tag: 0.8.5
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -38,6 +38,9 @@ To keep your security plugin's rule for this plugin too, add this to a small plu
 The app will then not be able to reach the site while that rule is on.
 
 == Changelog ==
+
+= 0.8.5 =
+* One-click login: "Skip two-factor" in the settings. When it is on, opening wp-admin from the app doesn't ask for a 2FA code. It is off until an administrator turns it on; logins with a password still ask.
 
 = 0.8.4 =
 * WP Engine: deploys and plugin updates from the app can write files. WP Engine lets only requests with its login cookie create PHP files; the plugin gives that cookie to the app, which keeps it only while it works. Needs the app from the same day.

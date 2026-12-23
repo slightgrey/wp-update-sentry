@@ -153,6 +153,8 @@ class UpdateSentry_Companion_Settings_View {
 			'pages_installed'     => __( 'Pages sent to this site', 'updatesentry-companion' ),
 			'login_enabled'       => __( 'One-click login turned on', 'updatesentry-companion' ),
 			'login_disabled'      => __( 'One-click login turned off', 'updatesentry-companion' ),
+			'login_2fa_skipped'   => __( 'One-click login skips two-factor', 'updatesentry-companion' ),
+			'login_2fa_asked'     => __( 'One-click login asks for two-factor', 'updatesentry-companion' ),
 			'login_used'          => __( 'One-click login used', 'updatesentry-companion' ),
 			'login_refused'       => __( 'Login link didn\'t work', 'updatesentry-companion' ),
 			'previews_made'       => __( 'Preview links made', 'updatesentry-companion' ),
@@ -520,6 +522,13 @@ class UpdateSentry_Companion_Settings_View {
 								<option value="<?php echo esc_attr( (string) $user->ID ); ?>" <?php selected( $chosen, $user->ID ); ?>><?php echo esc_html( $user->display_name . ' (' . $user->user_login . ')' ); ?></option>
 							<?php endforeach; ?>
 						</select>
+					</div>
+					<div class="us-field">
+						<label class="us-check">
+							<input type="checkbox" name="us_login_skip_2fa" value="1" aria-describedby="updatesentry-login-2fa" <?php checked( UpdateSentry_Companion_Live_Login::skips_two_factor() ); ?> <?php disabled( ! $may_set ); ?>>
+							<?php esc_html_e( 'Skip two-factor', 'updatesentry-companion' ); ?>
+						</label>
+						<p class="us-help" id="updatesentry-login-2fa"><?php esc_html_e( 'One-click logins don\'t ask for a 2FA code (for example from Solid Security or Two Factor). Logins with a password still do.', 'updatesentry-companion' ); ?></p>
 					</div>
 				</form>
 				<?php

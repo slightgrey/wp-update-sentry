@@ -11,7 +11,7 @@
  * Plugin Name:       WP Update Sentry
  * Plugin URI:        https://wpupdatesentry.app
  * Description:       Connects this site to the WP Update Sentry desktop app, which tests plugin, theme and core updates on a local clone before they go live.
- * Version:           0.8.4
+ * Version:           0.8.5
  * Requires at least: 6.0
  * Requires PHP:      7.4
  * Author:            slightgrey
@@ -28,7 +28,7 @@ if ( ! defined( 'WPINC' ) ) {
 	die;
 }
 
-define( 'UPDATESENTRY_COMPANION_VERSION', '0.8.4' );
+define( 'UPDATESENTRY_COMPANION_VERSION', '0.8.5' );
 define( 'UPDATESENTRY_COMPANION_FILE', __FILE__ );
 define( 'UPDATESENTRY_COMPANION_DIR', plugin_dir_path( __FILE__ ) );
 

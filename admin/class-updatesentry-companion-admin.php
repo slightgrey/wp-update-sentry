@@ -310,6 +310,7 @@ class UpdateSentry_Companion_Admin {
 		if ( ! $this->pairing->is_paired() || ! $this->login->choose( $user ) ) {
 			$this->redirect_with_notice( 'not_allowed' );
 		}
+		$this->login->skip_two_factor( isset( $_POST['us_login_skip_2fa'] ) ); // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Checked by guard_action().
 
 		$this->redirect_with_notice( $user > 0 ? 'login_on' : 'login_off' );
 	}

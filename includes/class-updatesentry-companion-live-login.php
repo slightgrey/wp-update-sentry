@@ -23,6 +23,11 @@ class UpdateSentry_Companion_Live_Login {
 	public const OPTION_USER = 'updatesentry_companion_login_user';
 
 	/**
+	 * Option that says that a login from the app skips the second step of two-factor plugins. Missing: it doesn't.
+	 */
+	public const OPTION_SKIP_2FA = 'updatesentry_companion_login_skip_2fa';
+
+	/**
 	 * Option holding the open link: `hash` and `expires`.
 	 */
 	public const OPTION_LINK = 'updatesentry_companion_login_link';
@@ -94,6 +99,35 @@ class UpdateSentry_Companion_Live_Login {
 	}
 
 	/**
+	 * Says whether a login from the app skips the second step of two-factor plugins.
+	 *
+	 * @return bool True when an administrator allowed that.
+	 */
+	public static function skips_two_factor(): bool {
+		return '1' === get_option( self::OPTION_SKIP_2FA, '' );
+	}
+
+	/**
+	 * Sets whether a login from the app skips the second step of two-factor plugins. Only while it is on for a user.
+	 *
+	 * @param bool $skip Skip it.
+	 *
+	 * @return void
+	 */
+	public function skip_two_factor( bool $skip ): void {
+		$skip = $skip && self::chosen() > 0;
+		if ( self::skips_two_factor() === $skip ) {
+			return;
+		}
+		if ( $skip ) {
+			update_option( self::OPTION_SKIP_2FA, '1', false );
+		} else {
+			delete_option( self::OPTION_SKIP_2FA );
+		}
+		$this->audit->log( $skip ? 'login_2fa_skipped' : 'login_2fa_asked' );
+	}
+
+	/**
 	 * Turns it on for a user, or off. An open link ends.
 	 *
 	 * @param int $user_id User, 0 for off.
@@ -114,6 +148,7 @@ class UpdateSentry_Companion_Live_Login {
 			$this->audit->log( 'login_enabled', array( 'as' => $user->user_login ) );
 		} else {
 			delete_option( self::OPTION_USER );
+			delete_option( self::OPTION_SKIP_2FA );
 			$this->audit->log( 'login_disabled' );
 		}
 
@@ -192,8 +227,17 @@ class UpdateSentry_Companion_Live_Login {
 		$this->audit->log( 'login_used' );
 		if ( $is_new ) {
 			wp_set_auth_cookie( $user->ID, false );
-			// Plugins that ask for a second step at this point still do.
-			do_action( 'wp_login', $user->user_login, $user ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- WordPress's own.
+			if ( self::skips_two_factor() ) {
+				/**
+				 * Fires instead of wp_login, where two-factor plugins interrupt a login. For plugins that log them.
+				 *
+				 * @param WP_User $user User who was logged in.
+				 */
+				do_action( 'updatesentry_companion_live_login', $user );
+			} else {
+				// Plugins that ask for a second step at this point still do.
+				do_action( 'wp_login', $user->user_login, $user ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- WordPress's own.
+			}
 		}
 
 		wp_safe_redirect( admin_url() );
